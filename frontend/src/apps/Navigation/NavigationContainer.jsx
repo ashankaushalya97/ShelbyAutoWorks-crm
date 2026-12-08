@@ -24,6 +24,7 @@ import {
   ReconciliationOutlined,
   CarOutlined,
   TeamOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 
 const { Sider } = Layout;
@@ -81,6 +82,19 @@ function Sidebar({ collapsible, isMobile = false }) {
       icon: <WalletOutlined />,
       label: <Link to={'/expense'}>Expenses</Link>,
     },
+  ];
+
+  const adminItems = [
+    {
+      key: 'users',
+      icon: <UserOutlined />,
+      label: <Link to={'/users'}>Users</Link>,
+    },
+    {
+      key: 'staff',
+      icon: <TeamOutlined />,
+      label: <Link to={'/staff'}>Staff</Link>,
+    },
     {
       key: 'paymentMode',
       icon: <WalletOutlined />,
@@ -90,14 +104,6 @@ function Sidebar({ collapsible, isMobile = false }) {
       key: 'taxes',
       icon: <ShopOutlined />,
       label: <Link to={'/taxes'}>{translate('taxes')}</Link>,
-    },
-  ];
-
-  const adminItems = [
-    {
-      key: 'staff',
-      icon: <TeamOutlined />,
-      label: <Link to={'/staff'}>Staff</Link>,
     },
     {
       key: 'generalSettings',

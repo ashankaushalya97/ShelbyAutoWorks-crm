@@ -87,7 +87,7 @@ export default function UpdateForm({ config, formElements, withUpload = false })
       panel.open();
       form.resetFields();
       dispatch(crud.resetAction({ actionType: 'update' }));
-      dispatch(crud.list({ entity }));
+      dispatch(crud.list({ entity, options: { ...config.listOptions, page: 1, items: 10 } }));
     }
   }, [isSuccess]);
 

@@ -18,6 +18,8 @@ import { erp } from '@/redux/erp/actions';
 import { generate as uniqueId } from 'shortid';
 
 import { selectCurrentItem } from '@/redux/erp/selectors';
+import { selectIsAdmin } from '@/redux/auth/selectors';
+import { canEdit } from '@/utils/permissions';
 
 import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
 import { useMoney, useDate } from '@/settings';
@@ -77,6 +79,7 @@ export default function ReadItem({ config, selectedItem }) {
   const { send, isLoading: mailInProgress } = useMail({ entity });
 
   const { result: currentResult } = useSelector(selectCurrentItem);
+  const isAdmin = useSelector(selectIsAdmin);
 
   const resetErp = {
     status: '',
@@ -182,22 +185,24 @@ export default function ReadItem({ config, selectedItem }) {
             {translate('Convert to Invoice')}
           </Button>,
 
-          <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              dispatch(
-                erp.currentAction({
-                  actionType: 'update',
-                  data: currentErp,
-                })
-              );
-              navigate(`/${entity.toLowerCase()}/update/${currentErp._id}`);
-            }}
-            type="primary"
-            icon={<EditOutlined />}
-          >
-            {translate('Edit')}
-          </Button>,
+          canEdit(isAdmin, entity, currentErp) && (
+            <Button
+              key={`${uniqueId()}`}
+              onClick={() => {
+                dispatch(
+                  erp.currentAction({
+                    actionType: 'update',
+                    data: currentErp,
+                  })
+                );
+                navigate(`/${entity.toLowerCase()}/update/${currentErp._id}`);
+              }}
+              type="primary"
+              icon={<EditOutlined />}
+            >
+              {translate('Edit')}
+            </Button>
+          ),
         ]}
         style={{
           padding: '20px 0px',

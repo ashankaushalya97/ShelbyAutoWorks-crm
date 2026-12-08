@@ -11,6 +11,7 @@ const Customer = lazy(() => import('@/pages/Customer'));
 const Vehicle = lazy(() => import('@/pages/Vehicle'));
 const Expense = lazy(() => import('@/pages/Expense'));
 const Staff = lazy(() => import('@/pages/Staff'));
+const Users = lazy(() => import('@/pages/Users'));
 
 const Invoice = lazy(() => import('@/pages/Invoice'));
 const InvoiceCreate = lazy(() => import('@/pages/Invoice/InvoiceCreate'));
@@ -50,6 +51,7 @@ let routes = {
     { path: '/vehicle', element: <Vehicle /> },
     { path: '/expense', element: <Expense /> },
     { path: '/staff', element: <AdminRoute element={<Staff />} /> },
+    { path: '/users', element: <AdminRoute element={<Users />} /> },
 
     { path: '/invoice', element: <Invoice /> },
     { path: '/invoice/create', element: <InvoiceCreate /> },
@@ -68,8 +70,8 @@ let routes = {
 
     { path: '/settings', element: <AdminRoute element={<Settings />} /> },
     { path: '/settings/edit/:settingsKey', element: <AdminRoute element={<Settings />} /> },
-    { path: '/payment/mode', element: <PaymentMode /> },
-    { path: '/taxes', element: <Taxes /> },
+    { path: '/payment/mode', element: <AdminRoute element={<PaymentMode />} /> },
+    { path: '/taxes', element: <AdminRoute element={<Taxes />} /> },
     { path: '/profile', element: <Profile /> },
     { path: '*', element: <NotFound /> },
   ],

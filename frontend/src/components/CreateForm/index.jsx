@@ -40,7 +40,7 @@ export default function CreateForm({ config, formElements, withUpload = false })
       panel.open();
       form.resetFields();
       dispatch(crud.resetAction({ actionType: 'create' }));
-      dispatch(crud.list({ entity }));
+      dispatch(crud.list({ entity, options: { ...config.listOptions, page: 1, items: 10 } }));
     }
   }, [isSuccess]);
 

@@ -20,7 +20,7 @@ export default function DeleteModal({ config, children }) {
   useEffect(() => {
     if (isSuccess) {
       modal.close();
-      dispatch(crud.list({ entity }));
+      dispatch(crud.list({ entity, options: { ...config.listOptions, page: 1, items: 10 } }));
     }
   }, [isSuccess]);
 

@@ -6,10 +6,11 @@ const appControllers = require('@/controllers/appControllers');
 const { routesList } = require('@/models/utils');
 const requireRole = require('@/controllers/middlewaresControllers/createAuthMiddleware/requireRole');
 
-const adminGuard = requireRole(['admin', 'owner']);
+const adminGuard = requireRole(['admin']);
 
-// staff: fully admin-only (create/update/delete)
-const ADMIN_ONLY_FULL = ['staff'];
+// staff and shop settings: writes are admin-only (reads stay open — mechanics
+// need tax rates and payment modes when invoicing and recording payments)
+const ADMIN_ONLY_FULL = ['staff', 'paymentmode', 'taxes'];
 // invoice, expense: mechanic cannot delete
 const ADMIN_ONLY_DELETE = ['invoice', 'expense'];
 

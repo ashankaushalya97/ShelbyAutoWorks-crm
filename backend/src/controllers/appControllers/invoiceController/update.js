@@ -7,6 +7,7 @@ const custom = require('@/controllers/pdfController');
 const { calculate } = require('@/helpers');
 const schema = require('./schemaValidate');
 const recordInvoicePayment = require('./recordInvoicePayment');
+const { canModifyInvoice } = require('@/utils/invoiceLock');
 
 const update = async (req, res) => {
   let body = req.body;
@@ -25,6 +26,22 @@ const update = async (req, res) => {
     _id: req.params.id,
     removed: false,
   });
+
+  if (!previousInvoice) {
+    return res.status(404).json({
+      success: false,
+      result: null,
+      message: 'No document found ',
+    });
+  }
+
+  if (!canModifyInvoice(req.admin.role, previousInvoice)) {
+    return res.status(403).json({
+      success: false,
+      result: null,
+      message: 'This invoice has been sent or paid. Only an admin can edit it.',
+    });
+  }
 
   const { credit } = previousInvoice;
 

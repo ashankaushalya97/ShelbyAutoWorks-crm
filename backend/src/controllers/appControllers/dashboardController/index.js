@@ -1,9 +1,34 @@
 const mongoose = require('mongoose');
+const { monthRange, previousMonths } = require('@/utils/monthRange');
+const buildPnl = require('./buildPnl');
+
+const TREND_MONTHS = 6;
+
+// Sum `amount` per month in one query. Bucket boundaries are the month start
+// dates, so each document lands in [start of month, start of next month).
+const sumByMonth = async (modelName, months) => {
+  const boundaries = [...months.map((m) => monthRange(m).start), monthRange(months.at(-1)).end];
+
+  const buckets = await mongoose
+    .model(modelName)
+    .aggregate([
+      { $match: { removed: false, date: { $gte: boundaries[0], $lt: boundaries.at(-1) } } },
+      { $bucket: { groupBy: '$date', boundaries, output: { total: { $sum: '$amount' } } } },
+    ]);
+
+  // Bucket _id is its lower boundary → map back to 'YYYY-MM'
+  return Object.fromEntries(
+    buckets.map(({ _id, total }) => [
+      months[boundaries.findIndex((b) => b.getTime() === _id.getTime())],
+      total,
+    ])
+  );
+};
 
 const pnl = async (req, res) => {
   const { month } = req.query; // format: YYYY-MM
 
-  if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+  if (!monthRange(month)) {
     return res.status(400).json({
       success: false,
       result: null,
@@ -11,42 +36,16 @@ const pnl = async (req, res) => {
     });
   }
 
-  const [year, monthNum] = month.split('-').map(Number);
-  const startDate = new Date(year, monthNum - 1, 1);
-  const endDate = new Date(year, monthNum, 1);
-
-  const Payment = mongoose.model('Payment');
-  const Expense = mongoose.model('Expense');
-
-  const [payments, expenses] = await Promise.all([
-    Payment.find({ removed: false, date: { $gte: startDate, $lt: endDate } }),
-    Expense.find({ removed: false, date: { $gte: startDate, $lt: endDate } }),
+  // Revenue is cash-basis: Payments by the date received, not invoice date
+  const months = previousMonths(month, TREND_MONTHS);
+  const [revenue, expenses] = await Promise.all([
+    sumByMonth('Payment', months),
+    sumByMonth('Expense', months),
   ]);
-
-  const totalRevenue = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
-  const totalExpenses = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
-  const netProfit = totalRevenue - totalExpenses;
-
-  // Last 6 months trend
-  const trend = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(year, monthNum - 1 - i, 1);
-    const dEnd = new Date(year, monthNum - i, 1);
-    const mLabel = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-
-    const [mPayments, mExpenses] = await Promise.all([
-      Payment.find({ removed: false, date: { $gte: d, $lt: dEnd } }),
-      Expense.find({ removed: false, date: { $gte: d, $lt: dEnd } }),
-    ]);
-
-    const mRevenue = mPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-    const mExpense = mExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
-    trend.push({ month: mLabel, revenue: mRevenue, expenses: mExpense, netProfit: mRevenue - mExpense });
-  }
 
   return res.status(200).json({
     success: true,
-    result: { month, totalRevenue, totalExpenses, netProfit, mechanicShare: netProfit * 0.5, partnerShare: netProfit * 0.25, trend },
+    result: buildPnl({ month, months, revenue, expenses }),
     message: 'P&L data retrieved',
   });
 };

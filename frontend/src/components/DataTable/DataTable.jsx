@@ -15,6 +15,8 @@ import { PageHeader } from '@ant-design/pro-layout';
 import { useSelector, useDispatch } from 'react-redux';
 import { crud } from '@/redux/crud/actions';
 import { selectListItems } from '@/redux/crud/selectors';
+import { selectIsAdmin } from '@/redux/auth/selectors';
+import { canDelete } from '@/utils/permissions';
 import useLanguage from '@/locale/useLanguage';
 import { dataForTable } from '@/utils/dataStructure';
 import { useMoney, useDate } from '@/settings';
@@ -41,13 +43,18 @@ function AddNewItem({ config }) {
 }
 export default function DataTable({ config, extra = [] }) {
   let { entity, dataTableColumns, DATATABLE_TITLE, fields, searchConfig } = config;
+  // Optional: extra query params sent with every list request (e.g. page filters),
+  // and a node rendered between the header and the table
+  const { listOptions = {}, dataTableHeader = null } = config;
+  const listOptionsKey = JSON.stringify(listOptions);
   const { crudContextAction } = useCrudContext();
   const { panel, collapsedBox, modal, readBox, editBox, advancedBox } = crudContextAction;
   const translate = useLanguage();
   const { moneyFormatter } = useMoney();
   const { dateFormat } = useDate();
+  const isAdmin = useSelector(selectIsAdmin);
 
-  const items = [
+  const allItems = [
     {
       label: translate('Show'),
       key: 'read',
@@ -69,6 +76,10 @@ export default function DataTable({ config, extra = [] }) {
       icon: <DeleteOutlined />,
     },
   ];
+
+  const items = canDelete(isAdmin, entity)
+    ? allItems
+    : allItems.filter(({ key, type }) => key !== 'delete' && type !== 'divider');
 
   const handleRead = (record) => {
     dispatch(crud.currentItem({ data: record }));
@@ -152,19 +163,26 @@ export default function DataTable({ config, extra = [] }) {
 
   const dispatch = useDispatch();
 
-  const handelDataTableLoad = useCallback((pagination) => {
-    const options = { page: pagination.current || 1, items: pagination.pageSize || 10 };
-    dispatch(crud.list({ entity, options }));
-  }, []);
+  const handelDataTableLoad = useCallback(
+    (pagination) => {
+      const options = {
+        ...listOptions,
+        page: pagination.current || 1,
+        items: pagination.pageSize || 10,
+      };
+      dispatch(crud.list({ entity, options }));
+    },
+    [listOptionsKey]
+  );
 
   const filterTable = (e) => {
     const value = e.target.value;
-    const options = { q: value, fields: searchConfig?.searchFields || '' };
+    const options = { ...listOptions, q: value, fields: searchConfig?.searchFields || '' };
     dispatch(crud.list({ entity, options }));
   };
 
   const dispatcher = () => {
-    dispatch(crud.list({ entity }));
+    dispatch(crud.list({ entity, options: { ...listOptions, page: 1, items: 10 } }));
   };
 
   useEffect(() => {
@@ -173,7 +191,7 @@ export default function DataTable({ config, extra = [] }) {
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [listOptionsKey]);
 
   return (
     <>
@@ -199,6 +217,8 @@ export default function DataTable({ config, extra = [] }) {
           padding: '20px 0px',
         }}
       ></PageHeader>
+
+      {dataTableHeader}
 
       <Table
         columns={dataTableColumns}

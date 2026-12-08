@@ -18,6 +18,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import useLanguage from '@/locale/useLanguage';
 import { erp } from '@/redux/erp/actions';
 import { selectListItems } from '@/redux/erp/selectors';
+import { selectIsAdmin } from '@/redux/auth/selectors';
+import { canDelete, canEdit } from '@/utils/permissions';
 import { useErpContext } from '@/context/erp';
 import { generate as uniqueId } from 'shortid';
 import { useNavigate } from 'react-router-dom';
@@ -51,8 +53,9 @@ export default function DataTable({ config, extra = [] }) {
 
   const { erpContextAction } = useErpContext();
   const { modal } = erpContextAction;
+  const isAdmin = useSelector(selectIsAdmin);
 
-  const items = [
+  const allItems = [
     {
       label: translate('Show'),
       key: 'read',
@@ -79,6 +82,14 @@ export default function DataTable({ config, extra = [] }) {
       icon: <DeleteOutlined />,
     },
   ];
+
+  // Hide actions the backend would refuse for this user/record
+  const itemsFor = (record) =>
+    allItems.filter(({ key, type }) => {
+      if (key === 'edit') return canEdit(isAdmin, entity, record);
+      if (key === 'delete' || type === 'divider') return canDelete(isAdmin, entity);
+      return true;
+    });
 
   const navigate = useNavigate();
 
@@ -114,7 +125,7 @@ export default function DataTable({ config, extra = [] }) {
       render: (_, record) => (
         <Dropdown
           menu={{
-            items,
+            items: itemsFor(record),
             onClick: ({ key }) => {
               switch (key) {
                 case 'read':

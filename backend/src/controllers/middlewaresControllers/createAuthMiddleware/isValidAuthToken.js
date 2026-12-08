@@ -43,6 +43,15 @@ const isValidAuthToken = async (req, res, next, { userModel, jwtSecret = 'JWT_SE
         jwtExpired: true,
       });
 
+    // A disabled account loses access immediately, not just at next login
+    if (!user.enabled)
+      return res.status(401).json({
+        success: false,
+        result: null,
+        message: 'Your account is disabled, contact your account adminstrator',
+        jwtExpired: true,
+      });
+
     const { loggedSessions } = userPassword;
 
     if (!loggedSessions.includes(token))

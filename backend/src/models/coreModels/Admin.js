@@ -29,7 +29,9 @@ const adminSchema = new Schema({
   },
   role: {
     type: String,
-    default: 'owner',
+    // Least privilege: accounts are mechanics unless explicitly made admin.
+    // 'owner' is legacy — kept in the enum only until migrateOwnerRole.js has run.
+    default: 'mechanic',
     enum: ['owner', 'admin', 'mechanic'],
   },
 });

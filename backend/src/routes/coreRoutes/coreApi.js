@@ -3,15 +3,19 @@ const { catchErrors } = require('@/handlers/errorHandlers');
 const router = express.Router();
 
 const adminController = require('@/controllers/coreControllers/adminController');
+const userController = require('@/controllers/coreControllers/userController');
 const settingController = require('@/controllers/coreControllers/settingController');
 const requireRole = require('@/controllers/middlewaresControllers/createAuthMiddleware/requireRole');
 const { singleStorageUpload } = require('@/middlewares/uploadMiddleware');
 
-const adminGuard = requireRole(['admin', 'owner']);
+const adminGuard = requireRole(['admin']);
 
-// Admin management
+// User management — admin only (accounts are created here; there is no public sign-up)
 router.route('/admin/read/:id').get(catchErrors(adminController.read));
-router.route('/admin/password-update/:id').patch(adminGuard, catchErrors(adminController.updatePassword));
+router.route('/admin/list').get(adminGuard, catchErrors(userController.list));
+router.route('/admin/create').post(adminGuard, catchErrors(userController.create));
+router.route('/admin/update/:id').patch(adminGuard, catchErrors(userController.update));
+router.route('/admin/password-update/:id').patch(adminGuard, catchErrors(userController.resetPassword));
 
 // Profile — any logged-in user
 router.route('/admin/profile/password').patch(catchErrors(adminController.updateProfilePassword));

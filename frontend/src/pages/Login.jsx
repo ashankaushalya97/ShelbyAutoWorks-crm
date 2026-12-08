@@ -1,34 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import useLanguage from '@/locale/useLanguage';
 
-import { Form, Button } from 'antd';
+import { Form, Button, Typography } from 'antd';
 
-import { login, register, resetState } from '@/redux/auth/actions';
+import { login, resetState } from '@/redux/auth/actions';
 import { selectAuth } from '@/redux/auth/selectors';
 import LoginForm from '@/forms/LoginForm';
 import Loading from '@/components/Loading';
 import AuthModule from '@/modules/AuthModule';
-import RegisterForm from '@/forms/RegisterForm';
 
 const LoginPage = () => {
   const translate = useLanguage();
   const { isLoading, isSuccess } = useSelector(selectAuth);
   const navigate = useNavigate();
 
-  const [isRegister, setIsRegister] = useState(false);
-
   const dispatch = useDispatch();
-  
+
   const onFinish = (values) => {
-    if (isRegister) {
-      dispatch(register({ registerData: values }));
-    } else {
-      dispatch(login({ loginData: values }));
-    }
+    dispatch(login({ loginData: values }));
   };
 
   useEffect(() => {
@@ -48,15 +41,11 @@ const LoginPage = () => {
           layout="vertical"
           name="normal_login"
           className="login-form"
-          initialValues={{
-            remember: true,
-            email:'admin@admin.com',
-            password:'admin123',
-          }}
+          initialValues={{ remember: true }}
           onFinish={onFinish}
         >
-          {isRegister ? <RegisterForm /> : <LoginForm />}
-          
+          <LoginForm />
+
           <Form.Item>
             <Button
               type="primary"
@@ -65,34 +54,20 @@ const LoginPage = () => {
               loading={isLoading}
               size="large"
             >
-              {isRegister ? translate('Register') : translate('Log in')}
+              {translate('Log in')}
             </Button>
           </Form.Item>
-          
-          {
-            isRegister ? (
-              <div style={{ textAlign: 'center' }}>
-                {translate('Already have an account?')}{' '}
-                <a onClick={() => setIsRegister(false)} style={{ fontWeight: 600 }}>
-                  {translate('Login')}
-                </a>
-              </div>
-            ) : (
-              <div style={{ textAlign: 'center' }}>
-                {translate('New Here?')}{' '}
-                <a onClick={() => setIsRegister(true)} style={{ fontWeight: 600 }}>
-                  {translate('Register')}
-                </a>
-              </div>
-            )
-          }
-         
+
+          {/* Accounts are created by an admin from the Users page */}
+          <Typography.Text type="secondary" style={{ display: 'block', textAlign: 'center' }}>
+            Need an account? Ask the garage admin.
+          </Typography.Text>
         </Form>
       </Loading>
     );
   };
 
-  return <AuthModule authContent={<FormContainer />} AUTH_TITLE={isRegister ? "Sign up" : "Sign in"} />;
+  return <AuthModule authContent={<FormContainer />} AUTH_TITLE="Sign in" />;
 };
 
 export default LoginPage;

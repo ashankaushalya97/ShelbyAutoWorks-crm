@@ -44,7 +44,8 @@ const setup = async (req, res) => {
   const accountOwnner = {
     email,
     name,
-    role: 'owner',
+    role: 'admin',
+    enabled: true,
   };
   const result = await new Admin(accountOwnner).save();
 
