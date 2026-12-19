@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const { monthRange, previousMonths } = require('@/utils/monthRange');
 const buildPnl = require('./buildPnl');
+const { calculate } = require('@/helpers');
+const { serviceShare } = require('@/utils/serviceShare');
 
 const TREND_MONTHS = 6;
 
@@ -25,6 +27,39 @@ const sumByMonth = async (modelName, months) => {
   );
 };
 
+// Customer payments per month, counting only the garage's service share of each
+// (outside parts on job bills pass through to the shop — see serviceShare).
+const revenueByMonth = async (months) => {
+  const boundaries = [...months.map((m) => monthRange(m).start), monthRange(months.at(-1)).end];
+
+  const buckets = await mongoose.model('Payment').aggregate([
+    { $match: { removed: false, date: { $gte: boundaries[0], $lt: boundaries.at(-1) } } },
+    {
+      $lookup: {
+        from: 'invoices',
+        localField: 'invoice',
+        foreignField: '_id',
+        as: 'bill',
+        pipeline: [{ $project: { total: 1, discount: 1, partsTotal: 1 } }],
+      },
+    },
+    {
+      $bucket: {
+        groupBy: '$date',
+        boundaries,
+        output: { payments: { $push: { amount: '$amount', bill: { $first: '$bill' } } } },
+      },
+    },
+  ]);
+
+  return Object.fromEntries(
+    buckets.map(({ _id, payments }) => [
+      months[boundaries.findIndex((b) => b.getTime() === _id.getTime())],
+      payments.reduce((sum, p) => calculate.add(sum, serviceShare(p.amount, p.bill || {})), 0),
+    ])
+  );
+};
+
 const pnl = async (req, res) => {
   const { month } = req.query; // format: YYYY-MM
 
@@ -39,7 +74,7 @@ const pnl = async (req, res) => {
   // Revenue is cash-basis: Payments by the date received, not invoice date
   const months = previousMonths(month, TREND_MONTHS);
   const [revenue, expenses] = await Promise.all([
-    sumByMonth('Payment', months),
+    revenueByMonth(months),
     sumByMonth('Expense', months),
   ]);
 

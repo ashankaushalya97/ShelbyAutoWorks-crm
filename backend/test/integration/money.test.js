@@ -246,4 +246,75 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
       assert.equal(page2.pagination.count, 4);
     });
   });
+
+  describe('P&L with job bills (outside parts excluded)', () => {
+    const at = (y, m, day) => new Date(y, m - 1, day, 12);
+    let invoiceId;
+
+    beforeEach(async () => {
+      // Job bill: services 4500 + outside parts 12500 = 17000
+      ({ insertedId: invoiceId } = await Invoice.collection.insertOne({
+        total: 17000,
+        discount: 0,
+        partsTotal: 12500,
+        removed: false,
+      }));
+    });
+
+    const pay = (amount, date) =>
+      Payment.collection.insertOne({ invoice: invoiceId, amount, date, removed: false });
+    const month = async (m) => (await call(pnl, { query: { month: m } })).body.result;
+
+    test('job bill fully paid counts only services', async () => {
+      await pay(17000, at(2026, 3, 10));
+      const r = await month('2026-03');
+      assert.equal(r.totalRevenue, 4500);
+      assert.equal(r.netProfit, 4500);
+      assert.equal(r.mechanicShare, 2250);
+    });
+
+    test('partial then full payment', async () => {
+      await pay(8500, at(2026, 3, 10));
+      await pay(8500, at(2026, 4, 2));
+      const april = await month('2026-04');
+      assert.equal(april.totalRevenue, 2250);
+      assert.deepEqual(
+        april.trend.slice(-2).map((t) => [t.month, t.revenue]),
+        [
+          ['2026-03', 2250],
+          ['2026-04', 2250],
+        ]
+      );
+    });
+
+    test('payments on ordinary bills still count in full', async () => {
+      const { insertedId: plain } = await Invoice.collection.insertOne({
+        total: 3000,
+        discount: 0,
+        removed: false,
+      });
+      await Payment.collection.insertOne({
+        invoice: plain,
+        amount: 3000,
+        date: at(2026, 3, 12),
+        removed: false,
+      });
+      await pay(17000, at(2026, 3, 10));
+      assert.equal((await month('2026-03')).totalRevenue, 7500);
+    });
+
+    test("vendor bills don't affect expenses or profit", async () => {
+      await pay(17000, at(2026, 3, 10));
+      await mongoose.model('VendorBill').create({
+        job: new mongoose.Types.ObjectId(),
+        vendor: 'Lanka Auto Parts',
+        description: 'Front brake pads',
+        amount: 12500,
+        billDate: at(2026, 3, 9),
+      });
+      const r = await month('2026-03');
+      assert.equal(r.totalExpenses, 0);
+      assert.equal(r.netProfit, 4500);
+    });
+  });
 });
