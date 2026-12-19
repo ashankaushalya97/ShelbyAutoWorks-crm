@@ -13,6 +13,7 @@ import HeaderContent from '@/apps/Header/HeaderContainer';
 import PageLoader from '@/components/PageLoader';
 
 import { settingsAction } from '@/redux/settings/actions';
+import * as settingsActionTypes from '@/redux/settings/types';
 
 import { selectSettings } from '@/redux/settings/selectors';
 
@@ -53,7 +54,7 @@ export default function ErpCrmApp() {
       };
       
       dispatch({
-        type: 'settings/REQUEST_SUCCESS',
+        type: settingsActionTypes.REQUEST_SUCCESS,
         payload: defaultSettings,
       });
     }, 10000); // 10 second timeout
@@ -69,7 +70,7 @@ export default function ErpCrmApp() {
           clearTimeout(timeoutId);
           // Dispatch the cached settings immediately to avoid loading state
           dispatch({
-            type: 'settings/REQUEST_SUCCESS',
+            type: settingsActionTypes.REQUEST_SUCCESS,
             payload: parsedSettings,
           });
         } else {
