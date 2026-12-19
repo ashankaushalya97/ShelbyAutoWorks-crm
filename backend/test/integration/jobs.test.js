@@ -310,6 +310,21 @@ describe('jobs integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }
       assert.equal(await mongoose.model('Invoice').countDocuments({ job: id }), 1);
     });
 
+    test('deleting the bill releases the job so it can be billed again', async () => {
+      const id = await completedJob();
+      const first = (await bill(id)).body.result;
+      const remove = require('@/controllers/appControllers/invoiceController').delete;
+      assert.equal((await call(remove, { params: { id: String(first._id) }, admin })).code, 200);
+
+      const job = await Job.findById(id).lean();
+      assert.equal(job.status, 'completed');
+      assert.equal(job.invoice, null);
+
+      const second = await bill(id);
+      assert.equal(second.code, 200);
+      assert.notEqual(String(second.body.result._id), String(first._id));
+    });
+
     test('removed vendor bills are not billed', async () => {
       const id = await completedJob();
       const r = await bill(id);

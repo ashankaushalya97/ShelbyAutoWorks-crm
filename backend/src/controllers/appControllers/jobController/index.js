@@ -160,6 +160,10 @@ methods.delete = async (req, res) => {
   const job = await findJob(req.params.id);
   if (!job) return fail(res, 404, 'Job not found.');
   if (job.status === 'billed') return fail(res, 400, "A billed job can't be deleted.");
+  // Deleting it would leave its shop credit bills pointing at a job that no longer exists
+  if (await mongoose.model('VendorBill').exists({ job: job._id, removed: false })) {
+    return fail(res, 400, 'Remove the outside parts from this job before deleting it.');
+  }
 
   await Job().updateOne({ _id: job._id }, { $set: { removed: true, updated: new Date() } });
   return res.status(200).json({ success: true, result: { _id: job._id }, message: 'Job deleted' });

@@ -27,6 +27,15 @@ const remove = async (req, res) => {
     { invoice: deletedInvoice._id },
     { $set: { removed: true } }
   );
+  // A bill created from a job: release the job so it can be billed again
+  if (deletedInvoice.job) {
+    await mongoose
+      .model('Job')
+      .updateOne(
+        { _id: deletedInvoice.job, invoice: deletedInvoice._id },
+        { $set: { status: 'completed', invoice: null, updated: new Date() } }
+      );
+  }
   return res.status(200).json({
     success: true,
     result: deletedInvoice,

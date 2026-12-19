@@ -266,6 +266,16 @@ describe('vendor bills integration', { skip: !TEST_DATABASE && 'TEST_DATABASE no
     );
   });
 
+  test('a job with outside parts cannot be deleted', async () => {
+    const part = (await addPart()).body.result;
+    const r = await byId(jobs.delete, job._id, admin);
+    assert.equal(r.code, 400);
+    assert.equal(r.body.message, 'Remove the outside parts from this job before deleting it.');
+
+    await byId(vendorBills.delete, part._id, admin);
+    assert.equal((await byId(jobs.delete, job._id, admin)).code, 200);
+  });
+
   test('cancel refused when vendor bills exist', async () => {
     const part = (await addPart()).body.result;
     const r = await byId(jobs.update, job._id, mechanic, { status: 'cancelled' });
