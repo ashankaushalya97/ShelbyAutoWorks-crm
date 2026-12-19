@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const createCRUDController = require('@/controllers/middlewaresControllers/createCRUDController');
 const { calculate } = require('@/helpers');
 const { canTransition, nextJobNumber } = require('./jobRules');
+const createInvoiceRecord = require('@/controllers/appControllers/invoiceController/createInvoiceRecord');
 
 const methods = createCRUDController('Job');
 
@@ -215,6 +216,79 @@ methods.list = async (req, res) => {
     pagination: { page, pages: Math.ceil(count / limit), count },
     message: count ? 'Jobs' : 'No jobs',
   });
+};
+
+// One bill per job: services, then outside parts at cost. The job is claimed
+// (completed → billed) before the invoice is created, so a double click or a
+// retry can never produce a second bill.
+methods.bill = async (req, res) => {
+  const job = await findJob(req.params.id);
+  if (!job) return fail(res, 404, 'Job not found.');
+  if (job.status === 'billed' || job.invoice) {
+    return fail(res, 409, 'This job has already been billed.');
+  }
+  if (job.status !== 'completed') {
+    return fail(res, 400, 'Mark the job completed before creating its bill.');
+  }
+
+  const claimed = await Job().findOneAndUpdate(
+    { _id: job._id, status: 'completed', invoice: null, removed: false },
+    { $set: { status: 'billed', updated: new Date() } },
+    { new: true }
+  );
+  if (!claimed) return fail(res, 409, 'This job has already been billed.');
+
+  try {
+    const parts = await mongoose
+      .model('VendorBill')
+      .find({ job: job._id, removed: false })
+      .sort({ billDate: 1, created: 1 })
+      .lean();
+
+    const items = [
+      ...job.services.map((s) => ({
+        kind: 'service',
+        itemName: s.name,
+        description: s.description || '',
+        quantity: s.quantity ?? 1,
+        price: s.price,
+      })),
+      ...parts.map((p) => ({
+        kind: 'part',
+        itemName: p.description,
+        description: `Supplied by ${p.vendor}`,
+        quantity: 1,
+        price: p.amount,
+      })),
+    ];
+
+    const today = new Date();
+    const due = new Date(today);
+    due.setDate(due.getDate() + 30);
+
+    const invoice = await createInvoiceRecord({
+      body: {
+        client: job.client._id,
+        vehicle: job.vehicle._id,
+        job: job._id,
+        date: today,
+        expiredDate: due,
+        status: 'draft',
+        taxRate: 0,
+        discount: 0,
+        notes: job.notes || '',
+        items,
+      },
+      adminId: req.admin._id,
+    });
+
+    await Job().updateOne({ _id: job._id }, { $set: { invoice: invoice._id } });
+    return res.status(200).json({ success: true, result: invoice, message: 'Bill created' });
+  } catch (e) {
+    // Release the claim so the bill can be created again
+    await Job().updateOne({ _id: job._id, invoice: null }, { $set: { status: 'completed' } });
+    throw e;
+  }
 };
 
 module.exports = methods;

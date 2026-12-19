@@ -222,6 +222,102 @@ describe('jobs integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }
     assert.equal((await list({ q: '(' })).code, 200); // regex characters are escaped
   });
 
+  describe('create bill', () => {
+    const bill = (id, user = mechanic) =>
+      call(jobs.bill, { params: { id: String(id) }, admin: user });
+
+    const completedJob = async () => {
+      const { body } = await open({
+        client: String(kamal),
+        vehicle: String(hilux),
+        complaint: 'Grinding noise',
+        notes: 'Check brakes next visit',
+        services: [
+          { name: 'Brake service', price: 4500 },
+          { name: 'Oil change', quantity: 2, price: 2500, description: '5W-30' },
+        ],
+      });
+      const id = body.result._id;
+      const VendorBill = mongoose.model('VendorBill');
+      await VendorBill.create([
+        { job: id, vendor: 'Lanka Auto Parts', description: 'Front brake pads', amount: 12500 },
+        { job: id, vendor: 'Kandy Motors', description: 'Oil filter', amount: 1800 },
+        { job: id, vendor: 'Kandy Motors', description: 'Wrong part', amount: 999, removed: true },
+      ]);
+      await update(id, { status: 'completed' });
+      return id;
+    };
+
+    test('bill lines: services then parts at cost', async () => {
+      const id = await completedJob();
+      const r = await bill(id);
+      assert.equal(r.code, 200);
+      const invoice = await mongoose.model('Invoice').findById(r.body.result._id).lean();
+      assert.deepEqual(
+        invoice.items.map((i) => [i.kind, i.itemName, i.quantity, i.price, i.total]),
+        [
+          ['service', 'Brake service', 1, 4500, 4500],
+          ['service', 'Oil change', 2, 2500, 5000],
+          ['part', 'Front brake pads', 1, 12500, 12500],
+          ['part', 'Oil filter', 1, 1800, 1800],
+        ]
+      );
+      assert.equal(invoice.items[1].description, '5W-30');
+      assert.equal(invoice.items[2].description, 'Supplied by Lanka Auto Parts');
+      assert.equal(invoice.total, 23800);
+      assert.equal(invoice.partsTotal, 14300);
+      assert.equal(invoice.status, 'draft');
+      assert.equal(invoice.paymentStatus, 'unpaid');
+      assert.equal(invoice.taxRate, 0);
+      assert.equal(invoice.notes, 'Check brakes next visit');
+      assert.equal(String(invoice.client), String(kamal));
+      assert.equal(String(invoice.vehicle), String(hilux));
+      assert.equal(String(invoice.job), String(id));
+      assert.match(invoice.invoiceNumber, /^INV-\d{6}-\d{3}$/);
+      assert.equal(String(invoice.createdBy), String(mechanic._id));
+      const days = (invoice.expiredDate - invoice.date) / 86400000;
+      assert.equal(Math.round(days), 30);
+    });
+
+    test('job becomes billed and links the invoice', async () => {
+      const id = await completedJob();
+      const r = await bill(id);
+      const job = await Job.findById(id).lean();
+      assert.equal(job.status, 'billed');
+      assert.equal(String(job.invoice), String(r.body.result._id));
+    });
+
+    test('only completed jobs can be billed', async () => {
+      const { body } = await open({ client: String(kamal), vehicle: String(hilux) });
+      const r = await bill(body.result._id);
+      assert.equal(r.code, 400);
+      assert.equal(r.body.message, 'Mark the job completed before creating its bill.');
+      assert.equal((await bill(new mongoose.Types.ObjectId())).code, 404);
+    });
+
+    test('a billed job cannot be billed again', async () => {
+      const id = await completedJob();
+      await bill(id);
+      const again = await bill(id);
+      assert.equal(again.code, 409);
+      assert.equal(again.body.message, 'This job has already been billed.');
+    });
+
+    test('concurrent bill requests create one invoice', async () => {
+      const id = await completedJob();
+      const results = await Promise.all([bill(id), bill(id), bill(id)]);
+      assert.deepEqual(results.map((r) => r.code).sort(), [200, 409, 409]);
+      assert.equal(await mongoose.model('Invoice').countDocuments({ job: id }), 1);
+    });
+
+    test('removed vendor bills are not billed', async () => {
+      const id = await completedJob();
+      const r = await bill(id);
+      const invoice = await mongoose.model('Invoice').findById(r.body.result._id).lean();
+      assert.ok(!invoice.items.some((i) => i.itemName === 'Wrong part'));
+    });
+  });
+
   test('services total on list and read', async () => {
     const { body } = await open({
       client: String(kamal),

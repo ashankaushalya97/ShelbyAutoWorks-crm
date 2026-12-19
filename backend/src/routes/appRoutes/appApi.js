@@ -57,6 +57,9 @@ router.route('/dashboard/pnl').get(catchErrors(dashboardController.pnl));
 
 // Printable garage bill — returns branded HTML for browser printing
 router.route('/invoice/print/:id').get(catchErrors(appControllers['invoiceController'].printPdf));
+// One bill per job (any role)
+router.route('/job/bill/:id').post(catchErrors(appControllers['jobController'].bill));
+
 // Vendor credit bills: anyone settles (paid in full to the shop); only admins undo it
 const vendorBillController = appControllers['vendorBillController'];
 router.route('/vendorbill/settle/:id').patch(catchErrors(vendorBillController.settle));
