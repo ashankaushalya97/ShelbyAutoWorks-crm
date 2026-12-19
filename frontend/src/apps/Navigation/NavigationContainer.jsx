@@ -26,6 +26,7 @@ import {
   TeamOutlined,
   UserOutlined,
   ToolOutlined,
+  ShoppingCartOutlined,
 } from '@ant-design/icons';
 
 const { Sider } = Layout;
@@ -87,6 +88,11 @@ function Sidebar({ collapsible, isMobile = false }) {
       key: 'expense',
       icon: <WalletOutlined />,
       label: <Link to={'/expense'}>Expenses</Link>,
+    },
+    {
+      key: 'vendor-bills',
+      icon: <ShoppingCartOutlined />,
+      label: <Link to={'/vendor-bills'}>Vendor Bills</Link>,
     },
   ];
 
