@@ -44,8 +44,9 @@ function AddNewItem({ config }) {
 export default function DataTable({ config, extra = [] }) {
   let { entity, dataTableColumns, DATATABLE_TITLE, fields, searchConfig } = config;
   // Optional: extra query params sent with every list request (e.g. page filters),
-  // and a node rendered between the header and the table
-  const { listOptions = {}, dataTableHeader = null } = config;
+  // a node rendered between the header and the table, and extra row menu actions
+  // ([{ key, label, icon, onClick(record) }])
+  const { listOptions = {}, dataTableHeader = null, rowActions = [] } = config;
   const listOptionsKey = JSON.stringify(listOptions);
   const { crudContextAction } = useCrudContext();
   const { panel, collapsedBox, modal, readBox, editBox, advancedBox } = crudContextAction;
@@ -66,6 +67,7 @@ export default function DataTable({ config, extra = [] }) {
       icon: <EditOutlined />,
     },
     ...extra,
+    ...rowActions.map(({ key, label, icon }) => ({ key, label, icon })),
     {
       type: 'divider',
     },
@@ -141,6 +143,7 @@ export default function DataTable({ config, extra = [] }) {
                   break;
 
                 default:
+                  rowActions.find((a) => a.key === key)?.onClick(record);
                   break;
               }
               // else if (key === '2')handleCloseTask

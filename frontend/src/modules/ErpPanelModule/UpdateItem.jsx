@@ -92,9 +92,11 @@ export default function UpdateItem({ config, UpdateForm }) {
       if (fieldsValue.items) {
         let newList = [];
         fieldsValue.items.map((item) => {
-          const { quantity, price, itemName, description } = item;
+          const { quantity, price, itemName, description, kind } = item;
           const total = item.quantity * item.price;
-          newList.push({ total, quantity, price, itemName, description });
+          // kind ('service' | 'part') must survive editing a bill created from a job,
+          // or outside parts would be counted as garage revenue
+          newList.push({ total, quantity, price, itemName, description, ...(kind && { kind }) });
         });
         dataToUpdate.items = newList;
       }
