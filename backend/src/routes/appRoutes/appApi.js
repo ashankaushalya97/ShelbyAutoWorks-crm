@@ -11,8 +11,8 @@ const adminGuard = requireRole(['admin']);
 // staff and shop settings: writes are admin-only (reads stay open — mechanics
 // need tax rates and payment modes when invoicing and recording payments)
 const ADMIN_ONLY_FULL = ['staff', 'paymentmode', 'taxes'];
-// invoice, expense: mechanic cannot delete
-const ADMIN_ONLY_DELETE = ['invoice', 'expense'];
+// mechanic cannot delete these
+const ADMIN_ONLY_DELETE = ['invoice', 'expense', 'job'];
 
 const routerApp = (entity, controller) => {
   const fullGuard = ADMIN_ONLY_FULL.includes(entity);

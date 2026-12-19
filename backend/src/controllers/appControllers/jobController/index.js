@@ -1,0 +1,189 @@
+const Joi = require('joi');
+const mongoose = require('mongoose');
+const createCRUDController = require('@/controllers/middlewaresControllers/createCRUDController');
+const { calculate } = require('@/helpers');
+const { canTransition, nextJobNumber } = require('./jobRules');
+
+const methods = createCRUDController('Job');
+
+const Job = () => mongoose.model('Job');
+
+const ACTIVE_STATUSES = ['open', 'waiting_parts', 'completed'];
+
+const fail = (res, code, message) =>
+  res.status(code).json({ success: false, result: null, message });
+
+const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const servicesTotal = (services = []) =>
+  services.reduce((sum, s) => calculate.add(sum, calculate.multiply(s.quantity ?? 1, s.price)), 0);
+
+const withTotals = (job) => ({ ...job.toObject(), servicesTotal: servicesTotal(job.services) });
+
+const serviceSchema = Joi.object({
+  _id: Joi.string().optional(),
+  name: Joi.string().trim().required(),
+  description: Joi.string().trim().allow('').optional(),
+  quantity: Joi.number().min(1).default(1),
+  price: Joi.number().min(0).required(),
+});
+
+const createSchema = Joi.object({
+  client: Joi.string().required(),
+  vehicle: Joi.string().required(),
+  mileage: Joi.number().min(0).optional(),
+  complaint: Joi.string().trim().allow('').optional(),
+  notes: Joi.string().trim().allow('').optional(),
+  services: Joi.array().items(serviceSchema).default([]),
+});
+
+const updateSchema = Joi.object({
+  status: Joi.string().optional(),
+  mileage: Joi.number().min(0).allow(null).optional(),
+  complaint: Joi.string().trim().allow('').optional(),
+  notes: Joi.string().trim().allow('').optional(),
+  services: Joi.array().items(serviceSchema).optional(),
+}).min(1);
+
+const validate = (schema, body) => {
+  const { error, value } = schema.validate(body, { stripUnknown: true });
+  return { error: error?.details[0]?.message, value };
+};
+
+const findJob = (id) =>
+  mongoose.isValidObjectId(id) ? Job().findOne({ _id: id, removed: false }) : null;
+
+methods.create = async (req, res) => {
+  const { error, value } = validate(createSchema, req.body);
+  if (error) return fail(res, 400, error);
+
+  if (!mongoose.isValidObjectId(value.client) || !mongoose.isValidObjectId(value.vehicle)) {
+    return fail(res, 400, 'Choose a customer and one of their vehicles.');
+  }
+  const vehicle = await mongoose
+    .model('Vehicle')
+    .findOne({ _id: value.vehicle, removed: false })
+    .lean();
+  if (!vehicle) return fail(res, 400, 'Vehicle not found.');
+  const vehicleOwner = vehicle.customer?._id || vehicle.customer;
+  if (String(vehicleOwner) !== String(value.client)) {
+    return fail(res, 400, 'This vehicle belongs to a different customer.');
+  }
+
+  // Retry on the rare clash when two jobs are opened at the same moment
+  for (let attempt = 0; ; attempt++) {
+    const now = new Date();
+    const prefix = nextJobNumber(null, now).slice(0, -4); // 'JOB-YYYYMM'
+    const numbers = await Job()
+      .find({ jobNumber: new RegExp(`^${prefix}-`) }, { jobNumber: 1 })
+      .lean();
+    const last = numbers
+      .map((j) => j.jobNumber)
+      .sort((a, b) => parseInt(a.split('-')[2], 10) - parseInt(b.split('-')[2], 10))
+      .pop();
+    try {
+      const job = await new (Job())({
+        ...value,
+        jobNumber: nextJobNumber(last || null, now),
+        status: 'open',
+        createdBy: req.admin._id,
+      }).save();
+      const saved = await Job().findById(job._id);
+      return res
+        .status(200)
+        .json({ success: true, result: withTotals(saved), message: 'Job opened' });
+    } catch (e) {
+      if (e.code !== 11000 || attempt >= 4) throw e;
+    }
+  }
+};
+
+methods.update = async (req, res) => {
+  const { error, value: changes } = validate(updateSchema, req.body);
+  if (error) return fail(res, 400, error);
+
+  const job = await findJob(req.params.id);
+  if (!job) return fail(res, 404, 'Job not found.');
+
+  if (['billed', 'cancelled'].includes(job.status)) {
+    return fail(res, 400, `This job is ${job.status} and can no longer be changed.`);
+  }
+
+  if (changes.status !== undefined && changes.status !== job.status) {
+    if (!canTransition(job.status, changes.status)) {
+      return fail(res, 400, `A job can't go from ${job.status} to ${changes.status}.`);
+    }
+    if (changes.status === 'completed') changes.completedAt = new Date();
+    if (job.status === 'completed') changes.completedAt = null;
+  } else {
+    delete changes.status;
+  }
+
+  changes.updated = new Date();
+  const updated = await Job().findOneAndUpdate({ _id: job._id }, { $set: changes }, { new: true });
+  return res
+    .status(200)
+    .json({ success: true, result: withTotals(updated), message: 'Job updated' });
+};
+
+methods.delete = async (req, res) => {
+  const job = await findJob(req.params.id);
+  if (!job) return fail(res, 404, 'Job not found.');
+  if (job.status === 'billed') return fail(res, 400, "A billed job can't be deleted.");
+
+  await Job().updateOne({ _id: job._id }, { $set: { removed: true, updated: new Date() } });
+  return res.status(200).json({ success: true, result: { _id: job._id }, message: 'Job deleted' });
+};
+
+methods.read = async (req, res) => {
+  const job = await findJob(req.params.id);
+  if (!job) return fail(res, 404, 'Job not found.');
+  return res.status(200).json({ success: true, result: withTotals(job), message: 'Job' });
+};
+
+// ?status=open,waiting_parts (default: active jobs) &vehicle=<id> &q=<job no / plate / customer>
+methods.list = async (req, res) => {
+  const page = parseInt(req.query.page, 10) || 1;
+  const limit = parseInt(req.query.items, 10) || 50;
+
+  const statuses =
+    typeof req.query.status === 'string' && req.query.status
+      ? req.query.status.split(',')
+      : ACTIVE_STATUSES;
+  const query = { removed: false, status: { $in: statuses } };
+
+  if (typeof req.query.vehicle === 'string' && mongoose.isValidObjectId(req.query.vehicle)) {
+    query.vehicle = req.query.vehicle;
+  }
+
+  if (typeof req.query.q === 'string' && req.query.q.trim()) {
+    const pattern = new RegExp(escapeRegex(req.query.q.trim()), 'i');
+    const [vehicles, clients] = await Promise.all([
+      mongoose.model('Vehicle').find({ licensePlate: pattern }, { _id: 1 }).lean(),
+      mongoose.model('Client').find({ name: pattern }, { _id: 1 }).lean(),
+    ]);
+    query.$or = [
+      { jobNumber: pattern },
+      { vehicle: { $in: vehicles.map((v) => v._id) } },
+      { client: { $in: clients.map((c) => c._id) } },
+    ];
+  }
+
+  const [found, count] = await Promise.all([
+    Job()
+      .find(query)
+      .sort({ created: -1, _id: -1 })
+      .skip(page * limit - limit)
+      .limit(limit),
+    Job().countDocuments(query),
+  ]);
+
+  return res.status(200).json({
+    success: true,
+    result: found.map(withTotals),
+    pagination: { page, pages: Math.ceil(count / limit), count },
+    message: count ? 'Jobs' : 'No jobs',
+  });
+};
+
+module.exports = methods;
