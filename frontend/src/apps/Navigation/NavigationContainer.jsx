@@ -25,6 +25,7 @@ import {
   CarOutlined,
   TeamOutlined,
   UserOutlined,
+  ToolOutlined,
 } from '@ant-design/icons';
 
 const { Sider } = Layout;
@@ -51,6 +52,11 @@ function Sidebar({ collapsible, isMobile = false }) {
       key: 'dashboard',
       icon: <DashboardOutlined />,
       label: <Link to={'/'}>{translate('dashboard')}</Link>,
+    },
+    {
+      key: 'jobs',
+      icon: <ToolOutlined />,
+      label: <Link to={'/jobs'}>Jobs</Link>,
     },
     {
       key: 'customer',

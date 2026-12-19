@@ -1,22 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import dayjs from 'dayjs';
-import {
-  Form,
-  Input,
-  Button,
-  Select,
-  Divider,
-  Row,
-  Col,
-  Modal,
-  Typography,
-  Space,
-} from 'antd';
+import { Form, Input, Button, Select, Divider, Row, Col, Modal, Typography, Space } from 'antd';
 import { PlusOutlined, UserAddOutlined, CarOutlined } from '@ant-design/icons';
 import { DatePicker } from 'antd';
 
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import VehicleSelectAsync from '@/components/VehicleSelectAsync';
+import QuickAddVehicleModal from '@/components/QuickAddVehicleModal';
 import ItemRow from '@/modules/ErpPanelModule/ItemRow';
 import { useDate } from '@/settings';
 import useLanguage from '@/locale/useLanguage';
@@ -65,8 +55,6 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
 
   // Quick-add vehicle modal
   const [vehicleModalOpen, setVehicleModalOpen] = useState(false);
-  const [vehicleSaving, setVehicleSaving] = useState(false);
-  const [vehicleForm] = Form.useForm();
 
   const addField = useRef(false);
 
@@ -98,21 +86,11 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
     }
   };
 
-  const handleAddVehicle = async (values) => {
-    if (!selectedClientId) return;
-    setVehicleSaving(true);
-    const data = await request.create({
-      entity: 'vehicle',
-      jsonData: { ...values, customer: selectedClientId },
-    });
-    setVehicleSaving(false);
-    if (data?.success && data?.result) {
-      // Trigger VehicleSelectAsync refetch, then select the new vehicle
-      setVehicleRefreshKey((k) => k + 1);
-      form?.setFieldValue?.('vehicle', data.result._id);
-      setVehicleModalOpen(false);
-      vehicleForm.resetFields();
-    }
+  const handleVehicleAdded = (vehicle) => {
+    // Trigger VehicleSelectAsync refetch, then select the new vehicle
+    setVehicleRefreshKey((k) => k + 1);
+    form?.setFieldValue?.('vehicle', vehicle._id);
+    setVehicleModalOpen(false);
   };
 
   return (
@@ -180,7 +158,10 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
       <Row gutter={[12, 0]}>
         <Col span={6}>
           <Form.Item label="Invoice #">
-            <Text strong style={{ fontSize: 14, lineHeight: '32px', display: 'block', color: '#1677ff' }}>
+            <Text
+              strong
+              style={{ fontSize: 14, lineHeight: '32px', display: 'block', color: '#1677ff' }}
+            >
               {current?.invoiceNumber || previewInvoiceNumber || '…'}
             </Text>
           </Form.Item>
@@ -242,11 +223,21 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
 
       {/* Items table */}
       <Row gutter={[12, 12]} style={{ position: 'relative' }}>
-        <Col span={6}><p>{translate('Item')}</p></Col>
-        <Col span={8}><p>{translate('Description')}</p></Col>
-        <Col span={3}><p>{translate('Quantity')}</p></Col>
-        <Col span={4}><p>{translate('Price')}</p></Col>
-        <Col span={3}><p>{translate('Total')}</p></Col>
+        <Col span={6}>
+          <p>{translate('Item')}</p>
+        </Col>
+        <Col span={8}>
+          <p>{translate('Description')}</p>
+        </Col>
+        <Col span={3}>
+          <p>{translate('Quantity')}</p>
+        </Col>
+        <Col span={4}>
+          <p>{translate('Price')}</p>
+        </Col>
+        <Col span={3}>
+          <p>{translate('Total')}</p>
+        </Col>
       </Row>
 
       <Form.List name="items">
@@ -273,8 +264,12 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
       <Divider dashed />
 
       {/* Total — right-aligned plain display, no editable input */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingRight: 32, paddingBottom: 16 }}>
-        <Text strong style={{ fontSize: 16, marginRight: 12 }}>Total:</Text>
+      <div
+        style={{ display: 'flex', justifyContent: 'flex-end', paddingRight: 32, paddingBottom: 16 }}
+      >
+        <Text strong style={{ fontSize: 16, marginRight: 12 }}>
+          Total:
+        </Text>
         <Text strong style={{ fontSize: 16, minWidth: 140, textAlign: 'right' }}>
           LKR {Number(subTotal || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}
         </Text>
@@ -282,9 +277,16 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
 
       {/* Quick-add Customer Modal */}
       <Modal
-        title={<><UserAddOutlined /> Add New Customer</>}
+        title={
+          <>
+            <UserAddOutlined /> Add New Customer
+          </>
+        }
         open={customerModalOpen}
-        onCancel={() => { setCustomerModalOpen(false); customerForm.resetFields(); }}
+        onCancel={() => {
+          setCustomerModalOpen(false);
+          customerForm.resetFields();
+        }}
         footer={null}
         destroyOnClose
       >
@@ -309,7 +311,12 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
           </Form.Item>
           <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
             <Space>
-              <Button onClick={() => { setCustomerModalOpen(false); customerForm.resetFields(); }}>
+              <Button
+                onClick={() => {
+                  setCustomerModalOpen(false);
+                  customerForm.resetFields();
+                }}
+              >
                 Cancel
               </Button>
               <Button type="primary" htmlType="submit" loading={customerSaving}>
@@ -321,50 +328,12 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
       </Modal>
 
       {/* Quick-add Vehicle Modal */}
-      <Modal
-        title={<><CarOutlined /> Add New Vehicle</>}
+      <QuickAddVehicleModal
         open={vehicleModalOpen}
-        onCancel={() => { setVehicleModalOpen(false); vehicleForm.resetFields(); }}
-        footer={null}
-        destroyOnClose
-      >
-        <Form form={vehicleForm} layout="vertical" onFinish={handleAddVehicle}>
-          <Row gutter={12}>
-            <Col span={12}>
-              <Form.Item name="make" label="Make" rules={[{ required: true }]}>
-                <Input placeholder="e.g. Toyota" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="model" label="Model" rules={[{ required: true }]}>
-                <Input placeholder="e.g. Hilux" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={12}>
-            <Col span={12}>
-              <Form.Item name="licensePlate" label="Licence Plate" rules={[{ required: true }]}>
-                <Input placeholder="ABC-1234" style={{ textTransform: 'uppercase' }} />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="year" label="Year">
-                <Input placeholder="e.g. 2019" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
-            <Space>
-              <Button onClick={() => { setVehicleModalOpen(false); vehicleForm.resetFields(); }}>
-                Cancel
-              </Button>
-              <Button type="primary" htmlType="submit" loading={vehicleSaving}>
-                Save Vehicle
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      </Modal>
+        clientId={selectedClientId}
+        onClose={() => setVehicleModalOpen(false)}
+        onCreated={handleVehicleAdded}
+      />
     </>
   );
 }

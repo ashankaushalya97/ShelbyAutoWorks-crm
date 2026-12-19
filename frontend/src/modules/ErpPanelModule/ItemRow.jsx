@@ -53,6 +53,11 @@ export default function ItemRow({ field, remove, current = null }) {
 
   return (
     <Row gutter={[12, 12]} style={{ position: 'relative' }}>
+      {/* Keeps 'service'/'part' on bills created from a job, so editing the bill
+          doesn't turn outside parts into services (and into garage revenue) */}
+      <Form.Item name={[field.name, 'kind']} hidden>
+        <input type="hidden" />
+      </Form.Item>
       <Col className="gutter-row" span={5}>
         <Form.Item
           name={[field.name, 'itemName']}

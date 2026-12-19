@@ -12,6 +12,7 @@ const Vehicle = lazy(() => import('@/pages/Vehicle'));
 const Expense = lazy(() => import('@/pages/Expense'));
 const Staff = lazy(() => import('@/pages/Staff'));
 const Users = lazy(() => import('@/pages/Users'));
+const Jobs = lazy(() => import('@/pages/Jobs'));
 
 const Invoice = lazy(() => import('@/pages/Invoice'));
 const InvoiceCreate = lazy(() => import('@/pages/Invoice/InvoiceCreate'));
@@ -47,6 +48,7 @@ let routes = {
     { path: '/about', element: <About /> },
     { path: '/', element: <Dashboard /> },
 
+    { path: '/jobs', element: <Jobs /> },
     { path: '/customer', element: <Customer /> },
     { path: '/vehicle', element: <Vehicle /> },
     { path: '/expense', element: <Expense /> },

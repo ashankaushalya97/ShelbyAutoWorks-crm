@@ -3,7 +3,13 @@ import { Select } from 'antd';
 import { request } from '@/request';
 
 // refreshKey: increment this from outside to force a refetch (e.g. after adding a vehicle inline)
-export default function VehicleSelectAsync({ clientId, value, onChange, refreshKey = 0 }) {
+export default function VehicleSelectAsync({
+  clientId,
+  value,
+  onChange,
+  refreshKey = 0,
+  placeholder = 'Select vehicle (optional)',
+}) {
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -31,7 +37,7 @@ export default function VehicleSelectAsync({ clientId, value, onChange, refreshK
       disabled={!clientId || loading}
       value={value}
       onChange={onChange}
-      placeholder={clientId ? 'Select vehicle (optional)' : 'Select a customer first'}
+      placeholder={clientId ? placeholder : 'Select a customer first'}
       allowClear
       style={{ width: '100%' }}
     >
