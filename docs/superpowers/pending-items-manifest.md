@@ -20,6 +20,10 @@ Status key: ⬜ Todo · 🔄 In progress · ✅ Done · ⚠️ Needs owner actio
 | 10 | Repo clean-up | 🟢 Low | ✅ | Removed upstream marketing docs/assets, untracked `.DS_Store` |
 | 11 | Future features (inventory, auto salary, email invoices) | ⚪ Backlog | ⏸️ | Out of scope per spec §10 |
 | 12 | User management: close public sign-up, admin-only Users page | 🟠 High | ✅ | Sign-up removed; **Users** page (admin): add, edit role, enable/disable, reset password. **Owner:** deal with `admin@admin.com` |
+| 13 | Spec gaps found 2026-12-17: mechanic can edit expenses (§5), mechanic name missing on printed bill (§8), staff deactivate not in UI (§6 — `Staff.enabled` exists, page doesn't show it) | 🟡 Medium | ⬜ | Not started. Playwright plan marks each as `test.fail()` |
+| 14 | UI automation (Playwright) | 🟡 Medium | ⏸️ | Planned (`plans/2026-12-17-playwright-e2e.md`), paused for #15; follow-up specs for jobs added to that plan |
+| 15 | Job cards & vendor credit bills | 🟠 High | ✅ | Branch `feature/job-cards`. Jobs, outside-part credit bills (settled/unsettled), one bill per job, P&L counts only services. See log |
+| 16 | Page reload spun forever | 🔴 Critical | ✅ | Pre-existing bug found 2026-12-19, fixed on `feature/job-cards` (`36771b1c`) |
 
 ## Owner actions
 
@@ -29,6 +33,14 @@ Status key: ⬜ Todo · 🔄 In progress · ✅ Done · ⚠️ Needs owner actio
 4. ~~Decide on #12~~ — decided: admin-managed accounts (see #12).
 5. **Demo account (#12):** if `admin@admin.com` exists in Atlas, sign in as a real admin → **Users** → disable it (or reset its password). The Users page shows a warning while it's active. If it is your *only* admin, first create your own admin account, sign in as it, then disable the demo one.
 6. **Create the real accounts (#12):** one admin per partner and a mechanic login, from **Users → Add user**.
+7. **Recreate `backend/.env` (2026-12-19):** it was removed from the working tree at 21:40 when `master` was checked out (git replaced the ignored file with the old committed copy) and then fast-forwarded to `fix/pending-items` (which deletes it from git, so git deleted the file). Copy `backend/.env.example` to `backend/.env` and fill in the **new** Atlas URL and `JWT_SECRET`. Until then the dev backend can't start. Avoid checking out commits older than `e0a56e6a` with a live `.env` — git will overwrite it again.
+
+## Verification — job cards (2026-12-19, `feature/job-cards`)
+
+- `npm test` (backend, Node 20.9.0, `TEST_DATABASE` → throwaway local mongod): **97/97** (44 before + 53 new: invoice totals, job rules, jobs, vendor bills, billing incl. 3 concurrent "Create bill" → one bill, service share, P&L with job bills, printed bill).
+- HTTP end-to-end (local server on :8899, throwaway DB, real logins): **20/20** — full mechanic flow; double "Create bill" → one bill; P&L grows by services only; Expenses unchanged; mechanic 403 on un-settle / delete job / delete part; admin can un-settle; no part changes after billing.
+- Browser pass (Playwright, frontend :3100 → backend :8899, requests to :8888 blocked): **10/10** — open job, add service, add part, settle, mechanic permissions, complete → create bill, **editing the job's bill keeps partsTotal and line kinds**, billed job read-only, Vendor Bills, Vehicles → Jobs history. Printed bill screenshot checked.
+- Frontend `npm run build` succeeds on Node 20.9.0.
 
 ## Verification (2026-12-08)
 
@@ -42,6 +54,15 @@ Status key: ⬜ Todo · 🔄 In progress · ✅ Done · ⚠️ Needs owner actio
 ## Log
 
 <!-- Newest first. One entry per completed item: what changed, files touched, how verified. -->
+
+### #16 — Page reload spun forever (pre-existing)
+- `frontend/src/apps/ErpApp.jsx` dispatched `'settings/REQUEST_SUCCESS'`; the reducer handles `'SETTINGS_REQUEST_SUCCESS'`. With settings cached (always, after login) any browser refresh stayed on the spinner, and the 10 s fallback used the same wrong type. Now uses the action-type constant. Verified by a browser reload before/after.
+
+### #15 — Job cards & vendor credit bills
+- Spec `specs/2026-12-19-job-cards-design.md`, plan `plans/2026-12-19-job-cards.md`.
+- **Backend:** `Job` and `VendorBill` models + controllers; `POST /job/bill/:id` (claims the job before creating the invoice → one bill per job); `PATCH /vendorbill/settle|unsettle/:id` (un-settle admin-only); `GET /vendorbill/vendors`; invoice lines carry `kind` and invoices `partsTotal` (`utils/invoiceTotals.js`, shared by invoice create/update and billing via `createInvoiceRecord.js`); P&L revenue = service share of each payment (`utils/serviceShare.js`).
+- **Frontend:** Jobs list + Open job, Job detail (services, outside parts, settle, status actions, Create bill), Vendor Bills page, Vehicles → Jobs history; `QuickAddVehicleModal` shared with the invoice form; invoice edit keeps line `kind` (`ItemRow` hidden field + `UpdateItem` submit).
+- **Printed bill:** Job No., mileage, complaint; Services and Parts sections with subtotals for job bills; ordinary bills unchanged.
 
 ### #12 — Admin-managed user accounts
 - **Sign-up removed:** `/api/register` route, `register.js`, frontend `RegisterForm.jsx`, register action/service, and the sign-up toggle on `Login.jsx`. A POST to `/api/register` now gets 401 and creates nothing.

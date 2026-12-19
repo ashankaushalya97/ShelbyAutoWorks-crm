@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-19
 **Branch:** `feature/job-cards` (from `fix/pending-items`, which holds the roles/users work not yet on `master`)
-**Status:** Draft — awaiting owner approval
+**Status:** Implemented 2026-12-19 (approved by owner 2026-12-19: vendor bills paid in full only; un-settle admin-only)
 **Builds on:** `2026-06-02-garage-crm-design.md`
 
 ---

@@ -267,6 +267,20 @@ Run: `cd e2e && nvm use && npm install && npx playwright install chromium` — E
 
 ---
 
+### Task 11b: Job cards (added 2026-12-19, after `feature/job-cards`)
+
+**Files:** Create `e2e/tests/jobs.spec.js`, `e2e/tests/vendor-bills.spec.js`; extend `print.spec.js`, `dashboard.spec.js`.
+
+The working scratch version of this flow (`ui-jobs.js`, 10 checks) is described in the manifest #15 verification; port it.
+- `jobs.spec`: mechanic opens a job (customer → only their vehicles, quick-add vehicle, mileage, complaint); adds/edits/removes services; status actions (waiting parts ⇄ open, completed → re-open, cancel refused while parts exist); Create bill → lands on the bill with services then parts; double click creates one bill; billed job is read-only with **View bill**; editing the job's bill in the invoice form keeps `partsTotal` (check via API); Vehicles → **Jobs** shows history.
+- `vendor-bills.spec`: Unsettled default with total owed and per-shop tags; settle (mechanic); un-settle and delete only for admin; **Customer paid** tag after the job bill is paid; date-range and shop filters.
+- `print.spec`: job bill shows Job No., Mileage, Complaint, Services/Parts sections with subtotals.
+- `dashboard.spec`: a paid job bill (services 4,500 + parts 12,500) adds LKR 4,500.00 to revenue, not 17,000.
+
+Note: the login validator rejects `.test` emails — use `@example.com` for seeded users (Global Constraints say `@e2e.test`; change them).
+
+---
+
 ### Task 12: Full-suite run, docs and manifest
 
 **Files:**
