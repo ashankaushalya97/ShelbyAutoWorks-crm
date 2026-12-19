@@ -18,7 +18,30 @@ const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'
 const servicesTotal = (services = []) =>
   services.reduce((sum, s) => calculate.add(sum, calculate.multiply(s.quantity ?? 1, s.price)), 0);
 
-const withTotals = (job) => ({ ...job.toObject(), servicesTotal: servicesTotal(job.services) });
+const sumAmounts = (bills) => bills.reduce((sum, b) => calculate.add(sum, b.amount), 0);
+
+// Adds servicesTotal, and the outside-part totals from the job's vendor bills
+// (partsTotal, unsettledTotal). With includeBills, also the bills themselves.
+const withTotals = async (jobs, { includeBills = false } = {}) => {
+  const list = Array.isArray(jobs) ? jobs : [jobs];
+  const bills = await mongoose
+    .model('VendorBill')
+    .find({ job: { $in: list.map((j) => j._id) }, removed: false })
+    .sort({ billDate: 1, created: 1 })
+    .lean();
+
+  const result = list.map((job) => {
+    const own = bills.filter((b) => String(b.job) === String(job._id));
+    return {
+      ...job.toObject(),
+      servicesTotal: servicesTotal(job.services),
+      partsTotal: sumAmounts(own),
+      unsettledTotal: sumAmounts(own.filter((b) => b.status === 'unsettled')),
+      ...(includeBills && { vendorBills: own }),
+    };
+  });
+  return Array.isArray(jobs) ? result : result[0];
+};
 
 const serviceSchema = Joi.object({
   _id: Joi.string().optional(),
@@ -91,7 +114,7 @@ methods.create = async (req, res) => {
       const saved = await Job().findById(job._id);
       return res
         .status(200)
-        .json({ success: true, result: withTotals(saved), message: 'Job opened' });
+        .json({ success: true, result: await withTotals(saved), message: 'Job opened' });
     } catch (e) {
       if (e.code !== 11000 || attempt >= 4) throw e;
     }
@@ -113,6 +136,12 @@ methods.update = async (req, res) => {
     if (!canTransition(job.status, changes.status)) {
       return fail(res, 400, `A job can't go from ${job.status} to ${changes.status}.`);
     }
+    if (
+      changes.status === 'cancelled' &&
+      (await mongoose.model('VendorBill').exists({ job: job._id, removed: false }))
+    ) {
+      return fail(res, 400, 'Remove the outside parts from this job before cancelling it.');
+    }
     if (changes.status === 'completed') changes.completedAt = new Date();
     if (job.status === 'completed') changes.completedAt = null;
   } else {
@@ -123,7 +152,7 @@ methods.update = async (req, res) => {
   const updated = await Job().findOneAndUpdate({ _id: job._id }, { $set: changes }, { new: true });
   return res
     .status(200)
-    .json({ success: true, result: withTotals(updated), message: 'Job updated' });
+    .json({ success: true, result: await withTotals(updated), message: 'Job updated' });
 };
 
 methods.delete = async (req, res) => {
@@ -138,7 +167,9 @@ methods.delete = async (req, res) => {
 methods.read = async (req, res) => {
   const job = await findJob(req.params.id);
   if (!job) return fail(res, 404, 'Job not found.');
-  return res.status(200).json({ success: true, result: withTotals(job), message: 'Job' });
+  return res
+    .status(200)
+    .json({ success: true, result: await withTotals(job, { includeBills: true }), message: 'Job' });
 };
 
 // ?status=open,waiting_parts (default: active jobs) &vehicle=<id> &q=<job no / plate / customer>
@@ -180,7 +211,7 @@ methods.list = async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    result: found.map(withTotals),
+    result: await withTotals(found),
     pagination: { page, pages: Math.ceil(count / limit), count },
     message: count ? 'Jobs' : 'No jobs',
   });

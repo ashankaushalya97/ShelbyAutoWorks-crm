@@ -12,7 +12,7 @@ const adminGuard = requireRole(['admin']);
 // need tax rates and payment modes when invoicing and recording payments)
 const ADMIN_ONLY_FULL = ['staff', 'paymentmode', 'taxes'];
 // mechanic cannot delete these
-const ADMIN_ONLY_DELETE = ['invoice', 'expense', 'job'];
+const ADMIN_ONLY_DELETE = ['invoice', 'expense', 'job', 'vendorbill'];
 
 const routerApp = (entity, controller) => {
   const fullGuard = ADMIN_ONLY_FULL.includes(entity);
@@ -57,7 +57,17 @@ router.route('/dashboard/pnl').get(catchErrors(dashboardController.pnl));
 
 // Printable garage bill — returns branded HTML for browser printing
 router.route('/invoice/print/:id').get(catchErrors(appControllers['invoiceController'].printPdf));
+// Vendor credit bills: anyone settles (paid in full to the shop); only admins undo it
+const vendorBillController = appControllers['vendorBillController'];
+router.route('/vendorbill/settle/:id').patch(catchErrors(vendorBillController.settle));
+router
+  .route('/vendorbill/unsettle/:id')
+  .patch(adminGuard, catchErrors(vendorBillController.unsettle));
+router.route('/vendorbill/vendors').get(catchErrors(vendorBillController.vendors));
+
 // Preview next invoice number without creating
-router.route('/invoice/nextNumber').get(catchErrors(appControllers['invoiceController'].nextNumber));
+router
+  .route('/invoice/nextNumber')
+  .get(catchErrors(appControllers['invoiceController'].nextNumber));
 
 module.exports = router;
