@@ -5,6 +5,7 @@ const Model = mongoose.model('Invoice');
 const custom = require('@/controllers/pdfController');
 
 const { calculate } = require('@/helpers');
+const { computeInvoiceTotals } = require('@/utils/invoiceTotals');
 const schema = require('./schemaValidate');
 const recordInvoicePayment = require('./recordInvoicePayment');
 const { canModifyInvoice } = require('@/utils/invoiceLock');
@@ -55,26 +56,14 @@ const update = async (req, res) => {
     });
   }
 
-  // default
-  let subTotal = 0;
-  let taxTotal = 0;
-  let total = 0;
+  const totals = computeInvoiceTotals({ items, taxRate });
+  const { total } = totals;
 
-  //Calculate the items array with subTotal, total, taxTotal
-  items.map((item) => {
-    let total = calculate.multiply(item['quantity'], item['price']);
-    //sub total
-    subTotal = calculate.add(subTotal, total);
-    //item total
-    item['total'] = total;
-  });
-  taxTotal = calculate.multiply(subTotal, taxRate / 100);
-  total = calculate.add(subTotal, taxTotal);
-
-  body['subTotal'] = subTotal;
-  body['taxTotal'] = taxTotal;
+  body['subTotal'] = totals.subTotal;
+  body['taxTotal'] = totals.taxTotal;
   body['total'] = total;
-  body['items'] = items;
+  body['partsTotal'] = totals.partsTotal;
+  body['items'] = totals.items;
   body['pdf'] = 'invoice-' + req.params.id + '.pdf';
   if (body.hasOwnProperty('currency')) {
     delete body.currency;

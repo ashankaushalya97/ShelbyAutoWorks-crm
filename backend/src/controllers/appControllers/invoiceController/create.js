@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Model = mongoose.model('Invoice');
 
 const { calculate } = require('@/helpers');
+const { computeInvoiceTotals } = require('@/utils/invoiceTotals');
 const schema = require('./schemaValidate');
 const recordInvoicePayment = require('./recordInvoicePayment');
 
@@ -21,22 +22,14 @@ const create = async (req, res) => {
 
   const { items = [], taxRate = 0, discount = 0 } = value;
 
-  let subTotal = 0;
-  let taxTotal = 0;
-  let total = 0;
+  const totals = computeInvoiceTotals({ items, taxRate });
+  const { total } = totals;
 
-  items.map((item) => {
-    let itemTotal = calculate.multiply(item['quantity'], item['price']);
-    subTotal = calculate.add(subTotal, itemTotal);
-    item['total'] = itemTotal;
-  });
-  taxTotal = calculate.multiply(subTotal, taxRate / 100);
-  total = calculate.add(subTotal, taxTotal);
-
-  body['subTotal'] = subTotal;
-  body['taxTotal'] = taxTotal;
+  body['subTotal'] = totals.subTotal;
+  body['taxTotal'] = totals.taxTotal;
   body['total'] = total;
-  body['items'] = items;
+  body['partsTotal'] = totals.partsTotal;
+  body['items'] = totals.items;
   // If user explicitly marks the invoice as paid, honour it; otherwise derive from totals
   if (body.status === 'paid') {
     body['paymentStatus'] = 'paid';

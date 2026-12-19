@@ -3,6 +3,7 @@ const Joi = require('joi');
 const schema = Joi.object({
   client: Joi.alternatives().try(Joi.string(), Joi.object()).required(),
   vehicle: Joi.alternatives().try(Joi.string(), Joi.object()).optional(),
+  job: Joi.alternatives().try(Joi.string(), Joi.object()).optional(),
   // number and year are auto-set by the create controller — optional from client
   number: Joi.number().optional(),
   year: Joi.number().optional(),
@@ -21,6 +22,7 @@ const schema = Joi.object({
         quantity: Joi.number().required(),
         price: Joi.number().required(),
         total: Joi.number().required(),
+        kind: Joi.string().valid('service', 'part').optional(),
       }).required()
     )
     .required(),

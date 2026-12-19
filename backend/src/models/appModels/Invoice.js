@@ -102,8 +102,24 @@ const invoiceSchema = new mongoose.Schema({
         type: Number,
         required: true,
       },
+      // 'part' = outside part passed through to the customer at cost
+      kind: {
+        type: String,
+        enum: ['service', 'part'],
+        default: 'service',
+      },
     },
   ],
+  // Set when the bill was created from a job (one bill per job)
+  job: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'Job',
+  },
+  // Sum of 'part' lines — excluded from garage revenue in the P&L
+  partsTotal: {
+    type: Number,
+    default: 0,
+  },
   taxRate: {
     type: Number,
     default: 0,

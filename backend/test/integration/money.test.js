@@ -13,7 +13,7 @@ const { globSync } = require('glob');
 const TEST_DATABASE = process.env.TEST_DATABASE;
 
 describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }, () => {
-  let Invoice, Payment, Expense, invoiceUpdate, pnl, expense;
+  let Invoice, Payment, Expense, invoiceUpdate, invoiceCreate, pnl, expense;
 
   const call = (fn, req) =>
     new Promise((resolve, reject) => {
@@ -32,6 +32,7 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
   before(async () => {
     for (const f of globSync('./src/models/**/*.js')) require(path.resolve(f));
     invoiceUpdate = require('@/controllers/appControllers/invoiceController').update;
+    invoiceCreate = require('@/controllers/appControllers/invoiceController').create;
     pnl = require('@/controllers/appControllers/dashboardController').pnl;
     expense = require('@/controllers/appControllers/expenseController');
     Invoice = mongoose.model('Invoice');
@@ -133,6 +134,36 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
     test('missing invoice → 404', async () => {
       const r = await update(admin, body('draft'), new mongoose.Types.ObjectId());
       assert.equal(r.code, 404);
+    });
+
+    const mixedItems = () => [
+      { itemName: 'Brake service', quantity: 1, price: 4500, total: 0, kind: 'service' },
+      { itemName: 'Front brake pads', quantity: 1, price: 12500, total: 0, kind: 'part' },
+    ];
+
+    test('create stores partsTotal and kinds', async () => {
+      const r = await call(invoiceCreate, {
+        body: { ...body('draft'), items: mixedItems() },
+        admin,
+      });
+      assert.equal(r.code, 200);
+      const saved = await Invoice.findById(r.body.result._id).lean();
+      assert.equal(saved.total, 17000);
+      assert.equal(saved.partsTotal, 12500);
+      assert.deepEqual(
+        saved.items.map((i) => i.kind),
+        ['service', 'part']
+      );
+    });
+
+    test('update keeps kind and partsTotal', async () => {
+      assert.equal((await update(admin, { ...body('draft'), items: mixedItems() })).code, 200);
+      const saved = await Invoice.findById(invoiceId).lean();
+      assert.equal(saved.partsTotal, 12500);
+      assert.deepEqual(
+        saved.items.map((i) => i.kind),
+        ['service', 'part']
+      );
     });
   });
 
