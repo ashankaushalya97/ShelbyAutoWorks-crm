@@ -7,6 +7,7 @@ import { DatePicker } from 'antd';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import VehicleSelectAsync from '@/components/VehicleSelectAsync';
 import QuickAddVehicleModal from '@/components/QuickAddVehicleModal';
+import QuickAddCustomerModal from '@/components/QuickAddCustomerModal';
 import ItemRow from '@/modules/ErpPanelModule/ItemRow';
 import { useDate } from '@/settings';
 import useLanguage from '@/locale/useLanguage';
@@ -50,8 +51,6 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
 
   // Quick-add customer modal
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
-  const [customerSaving, setCustomerSaving] = useState(false);
-  const [customerForm] = Form.useForm();
 
   // Quick-add vehicle modal
   const [vehicleModalOpen, setVehicleModalOpen] = useState(false);
@@ -70,20 +69,13 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
     }
   }, [current]);
 
-  const handleAddCustomer = async (values) => {
-    setCustomerSaving(true);
-    const data = await request.create({ entity: 'client', jsonData: values });
-    setCustomerSaving(false);
-    if (data?.success && data?.result) {
-      const newClient = data.result;
-      // Force AutoCompleteAsync to re-mount with the new client pre-selected
-      setClientInitialValue(newClient);
-      setClientKey((k) => k + 1);
-      setSelectedClientId(newClient._id);
-      form?.setFieldValue?.('client', newClient._id);
-      setCustomerModalOpen(false);
-      customerForm.resetFields();
-    }
+  const handleCustomerAdded = (newClient) => {
+    // Force AutoCompleteAsync to re-mount with the new client pre-selected
+    setClientInitialValue(newClient);
+    setClientKey((k) => k + 1);
+    setSelectedClientId(newClient._id);
+    form?.setFieldValue?.('client', newClient._id);
+    setCustomerModalOpen(false);
   };
 
   const handleVehicleAdded = (vehicle) => {
@@ -276,56 +268,11 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
       </div>
 
       {/* Quick-add Customer Modal */}
-      <Modal
-        title={
-          <>
-            <UserAddOutlined /> Add New Customer
-          </>
-        }
+      <QuickAddCustomerModal
         open={customerModalOpen}
-        onCancel={() => {
-          setCustomerModalOpen(false);
-          customerForm.resetFields();
-        }}
-        footer={null}
-        destroyOnClose
-      >
-        <Form form={customerForm} layout="vertical" onFinish={handleAddCustomer}>
-          <Row gutter={12}>
-            <Col span={12}>
-              <Form.Item name="firstName" label="First Name" rules={[{ required: true }]}>
-                <Input placeholder="First name" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="lastName" label="Last Name" rules={[{ required: true }]}>
-                <Input placeholder="Last name" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Form.Item name="phone" label="Phone" rules={[{ required: true }]}>
-            <Input placeholder="077 123 4567" />
-          </Form.Item>
-          <Form.Item name="email" label="Email (optional)">
-            <Input placeholder="email@example.com" />
-          </Form.Item>
-          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
-            <Space>
-              <Button
-                onClick={() => {
-                  setCustomerModalOpen(false);
-                  customerForm.resetFields();
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="primary" htmlType="submit" loading={customerSaving}>
-                Save Customer
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      </Modal>
+        onClose={() => setCustomerModalOpen(false)}
+        onCreated={handleCustomerAdded}
+      />
 
       {/* Quick-add Vehicle Modal */}
       <QuickAddVehicleModal

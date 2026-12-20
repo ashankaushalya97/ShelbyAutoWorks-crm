@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Button, Form, Input, InputNumber, Modal, Space } from 'antd';
-import { CarOutlined } from '@ant-design/icons';
+import { CarOutlined, UserAddOutlined } from '@ant-design/icons';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import VehicleSelectAsync from '@/components/VehicleSelectAsync';
 import QuickAddVehicleModal from '@/components/QuickAddVehicleModal';
+import QuickAddCustomerModal from '@/components/QuickAddCustomerModal';
 import { request } from '@/request';
 
 // Opens a job when a vehicle arrives: customer → one of their vehicles,
@@ -14,6 +15,10 @@ export default function OpenJobModal({ open, onClose, onOpened }) {
   const [saving, setSaving] = useState(false);
   const [vehicleModalOpen, setVehicleModalOpen] = useState(false);
   const [vehicleRefreshKey, setVehicleRefreshKey] = useState(0);
+  // Remount the customer search with a just-added customer selected
+  const [customerModalOpen, setCustomerModalOpen] = useState(false);
+  const [clientInitialValue, setClientInitialValue] = useState(null);
+  const [clientKey, setClientKey] = useState(0);
 
   const onFinish = async (values) => {
     setSaving(true);
@@ -37,14 +42,25 @@ export default function OpenJobModal({ open, onClose, onOpened }) {
     >
       <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
         <Form.Item name="client" label="Customer" rules={[{ required: true }]}>
-          <AutoCompleteAsync
-            entity={'client'}
-            displayLabels={['name']}
-            searchFields={'name'}
-            onChange={(val) => {
-              form.setFieldsValue({ client: val, vehicle: undefined });
-            }}
-          />
+          <Space.Compact style={{ width: '100%' }}>
+            <div style={{ flex: 1 }}>
+              <AutoCompleteAsync
+                key={clientKey}
+                entity={'client'}
+                displayLabels={['name']}
+                searchFields={'name'}
+                value={clientInitialValue}
+                onChange={(val) => {
+                  form.setFieldsValue({ client: val, vehicle: undefined });
+                }}
+              />
+            </div>
+            <Button
+              icon={<UserAddOutlined />}
+              onClick={() => setCustomerModalOpen(true)}
+              title="Add new customer"
+            />
+          </Space.Compact>
         </Form.Item>
         <Form.Item label="Vehicle" required>
           <Space.Compact style={{ width: '100%' }}>
@@ -75,6 +91,16 @@ export default function OpenJobModal({ open, onClose, onOpened }) {
         </Form.Item>
       </Form>
 
+      <QuickAddCustomerModal
+        open={customerModalOpen}
+        onClose={() => setCustomerModalOpen(false)}
+        onCreated={(customer) => {
+          setClientInitialValue(customer);
+          setClientKey((k) => k + 1);
+          form.setFieldsValue({ client: customer._id, vehicle: undefined });
+          setCustomerModalOpen(false);
+        }}
+      />
       <QuickAddVehicleModal
         open={vehicleModalOpen}
         clientId={clientId}
