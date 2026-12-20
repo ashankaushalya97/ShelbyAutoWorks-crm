@@ -4,7 +4,7 @@ import { Button, Card, Input, Select, Space, Table, Tag, Typography } from 'antd
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { request } from '@/request';
-import { JOB_STATUS, ACTIVE_JOB_STATUSES, formatLKR } from '@/utils/jobRules';
+import { JOB_STATUS, formatLKR } from '@/utils/jobRules';
 import OpenJobModal from './OpenJobModal';
 
 // Vehicles in the workshop. /jobs?vehicle=<id> shows one vehicle's visit history.
@@ -13,9 +13,8 @@ export default function Jobs() {
   const [searchParams, setSearchParams] = useSearchParams();
   const vehicleId = searchParams.get('vehicle');
 
-  const [statuses, setStatuses] = useState(
-    vehicleId ? Object.keys(JOB_STATUS) : ACTIVE_JOB_STATUSES
-  );
+  // All jobs, newest first; narrow with the status filter
+  const [statuses, setStatuses] = useState([]);
   const [q, setQ] = useState('');
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -23,7 +22,8 @@ export default function Jobs() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const params = new URLSearchParams({ status: statuses.join(','), items: '200' });
+    const params = new URLSearchParams({ items: '200' });
+    if (statuses.length) params.set('status', statuses.join(','));
     if (vehicleId) params.set('vehicle', vehicleId);
     if (q.trim()) params.set('q', q.trim());
     const res = await request.get({ entity: `job/list?${params}` });
@@ -83,9 +83,11 @@ export default function Jobs() {
       <Space wrap style={{ marginBottom: 16 }}>
         <Select
           mode="multiple"
+          allowClear
+          placeholder="All statuses"
           style={{ minWidth: 280 }}
           value={statuses}
-          onChange={(v) => setStatuses(v.length ? v : ACTIVE_JOB_STATUSES)}
+          onChange={setStatuses}
           options={Object.entries(JOB_STATUS).map(([value, { label }]) => ({ value, label }))}
         />
         <Input.Search

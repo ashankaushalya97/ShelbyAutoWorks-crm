@@ -9,8 +9,6 @@ export const JOB_STATUS = {
   cancelled: { label: 'Cancelled', color: 'default' },
 };
 
-export const ACTIVE_JOB_STATUSES = ['open', 'waiting_parts', 'completed'];
-
 const TRANSITIONS = {
   open: ['waiting_parts', 'completed', 'cancelled'],
   waiting_parts: ['open', 'completed', 'cancelled'],

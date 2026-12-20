@@ -190,20 +190,23 @@ describe('jobs integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }
     assert.equal(ok.code, 200);
   });
 
-  test('list defaults to active jobs and filters by vehicle and search', async () => {
+  test('list shows all jobs newest first by default; filters by status, vehicle and search', async () => {
     const a = (await open({ client: String(kamal), vehicle: String(hilux) })).body.result;
     const b = (await open({ client: String(nimal), vehicle: String(corolla) })).body.result;
     const c = (await open({ client: String(kamal), vehicle: String(hilux) })).body.result;
     await update(c._id, { status: 'cancelled' });
 
-    const active = await list();
+    const all = await list();
     assert.deepEqual(
-      active.body.result.map((j) => j.jobNumber),
-      [b.jobNumber, a.jobNumber] // newest first, cancelled hidden
+      all.body.result.map((j) => j.jobNumber),
+      [c.jobNumber, b.jobNumber, a.jobNumber] // newest first, every status
     );
 
-    const all = await list({ status: 'open,cancelled' });
-    assert.equal(all.body.result.length, 3);
+    const openOnly = await list({ status: 'open' });
+    assert.deepEqual(
+      openOnly.body.result.map((j) => j.jobNumber),
+      [b.jobNumber, a.jobNumber]
+    );
 
     const byVehicle = await list({ vehicle: String(corolla) });
     assert.deepEqual(

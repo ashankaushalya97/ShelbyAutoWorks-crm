@@ -2,14 +2,12 @@ const Joi = require('joi');
 const mongoose = require('mongoose');
 const createCRUDController = require('@/controllers/middlewaresControllers/createCRUDController');
 const { calculate } = require('@/helpers');
-const { canTransition, nextJobNumber } = require('./jobRules');
+const { JOB_STATUSES, canTransition, nextJobNumber } = require('./jobRules');
 const createInvoiceRecord = require('@/controllers/appControllers/invoiceController/createInvoiceRecord');
 
 const methods = createCRUDController('Job');
 
 const Job = () => mongoose.model('Job');
-
-const ACTIVE_STATUSES = ['open', 'waiting_parts', 'completed'];
 
 const fail = (res, code, message) =>
   res.status(code).json({ success: false, result: null, message });
@@ -177,7 +175,8 @@ methods.read = async (req, res) => {
     .json({ success: true, result: await withTotals(job, { includeBills: true }), message: 'Job' });
 };
 
-// ?status=open,waiting_parts (default: active jobs) &vehicle=<id> &q=<job no / plate / customer>
+// ?status=open,waiting_parts (default: every status) &vehicle=<id> &q=<job no / plate / customer>
+// Newest first.
 methods.list = async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
   const limit = parseInt(req.query.items, 10) || 50;
@@ -185,7 +184,7 @@ methods.list = async (req, res) => {
   const statuses =
     typeof req.query.status === 'string' && req.query.status
       ? req.query.status.split(',')
-      : ACTIVE_STATUSES;
+      : JOB_STATUSES;
   const query = { removed: false, status: { $in: statuses } };
 
   if (typeof req.query.vehicle === 'string' && mongoose.isValidObjectId(req.query.vehicle)) {
