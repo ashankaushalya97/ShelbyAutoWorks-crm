@@ -28,7 +28,7 @@ const withTotals = async (jobs, { includeBills = false } = {}) => {
   const bills = await mongoose
     .model('VendorBill')
     .find({ job: { $in: list.map((j) => j._id) }, removed: false })
-    .sort({ billDate: 1, created: 1 })
+    .sort({ billDate: 1, created: 1, _id: 1 })
     .lean();
 
   const result = list.map((job) => {
@@ -246,7 +246,7 @@ methods.bill = async (req, res) => {
     const parts = await mongoose
       .model('VendorBill')
       .find({ job: job._id, removed: false })
-      .sort({ billDate: 1, created: 1 })
+      .sort({ billDate: 1, created: 1, _id: 1 })
       .lean();
 
     const items = [

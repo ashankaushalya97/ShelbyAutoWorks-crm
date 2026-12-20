@@ -149,7 +149,7 @@ const buildQuery = ({ status, vendor, job, from, to } = {}) => {
 methods.list = async (req, res) => {
   const bills = await VendorBill()
     .find(buildQuery(req.query))
-    .sort({ billDate: -1, created: -1 })
+    .sort({ billDate: -1, created: -1, _id: -1 })
     .populate({
       path: 'job',
       select: 'jobNumber status client vehicle invoice',
