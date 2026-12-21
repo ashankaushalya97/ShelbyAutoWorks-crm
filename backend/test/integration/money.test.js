@@ -13,7 +13,7 @@ const { globSync } = require('glob');
 const TEST_DATABASE = process.env.TEST_DATABASE;
 
 describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }, () => {
-  let Invoice, Payment, Expense, invoiceUpdate, invoiceCreate, pnl, expense;
+  let Invoice, Payment, Expense, invoiceUpdate, invoiceCreate, pnl, expense, payments;
 
   const call = (fn, req) =>
     new Promise((resolve, reject) => {
@@ -34,6 +34,7 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
     invoiceUpdate = require('@/controllers/appControllers/invoiceController').update;
     invoiceCreate = require('@/controllers/appControllers/invoiceController').create;
     pnl = require('@/controllers/appControllers/dashboardController').pnl;
+    payments = require('@/controllers/appControllers/paymentController');
     expense = require('@/controllers/appControllers/expenseController');
     Invoice = mongoose.model('Invoice');
     Payment = mongoose.model('Payment');
@@ -198,7 +199,10 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
     });
 
     test('pnl totals, split and 6-month trend', async () => {
-      const { code, body } = await call(pnl, { query: { month: '2026-03' } });
+      const { code, body } = await call(pnl, {
+        query: { month: '2026-03' },
+        admin: { role: 'admin' },
+      });
       assert.equal(code, 200);
       const r = body.result;
       assert.equal(r.totalRevenue, 1250.55);
@@ -219,7 +223,10 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
     });
 
     test('pnl rejects a malformed month', async () => {
-      assert.equal((await call(pnl, { query: { month: '2026-13' } })).code, 400);
+      assert.equal(
+        (await call(pnl, { query: { month: '2026-13' }, admin: { role: 'admin' } })).code,
+        400
+      );
     });
 
     test('expense summary follows month/category filters', async () => {
@@ -263,7 +270,8 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
 
     const pay = (amount, date) =>
       Payment.collection.insertOne({ invoice: invoiceId, amount, date, removed: false });
-    const month = async (m) => (await call(pnl, { query: { month: m } })).body.result;
+    const month = async (m) =>
+      (await call(pnl, { query: { month: m }, admin: { role: 'admin' } })).body.result;
 
     test('job bill fully paid counts only services', async () => {
       await pay(17000, at(2026, 3, 10));
@@ -315,6 +323,98 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
       const r = await month('2026-03');
       assert.equal(r.totalExpenses, 0);
       assert.equal(r.netProfit, 4500);
+    });
+  });
+
+  describe('bill status follows payments', () => {
+    const admin = { _id: new mongoose.Types.ObjectId(), role: 'admin' };
+    let invoiceId, clientId;
+
+    beforeEach(async () => {
+      clientId = new mongoose.Types.ObjectId();
+      ({ insertedId: invoiceId } = await Invoice.collection.insertOne({
+        number: 1,
+        year: 2026,
+        client: clientId,
+        date: new Date('2026-12-21'),
+        expiredDate: new Date('2027-01-20'),
+        status: 'pending',
+        paymentStatus: 'unpaid',
+        total: 5000,
+        subTotal: 5000,
+        discount: 0,
+        credit: 0,
+        payment: [],
+        items: [{ itemName: 'Brake service', quantity: 1, price: 5000, total: 5000 }],
+        currency: 'LKR',
+        removed: false,
+      }));
+    });
+
+    const pay = (amount) =>
+      call(payments.create, {
+        body: {
+          invoice: String(invoiceId),
+          client: String(clientId),
+          number: 1,
+          date: new Date('2026-12-21'),
+          amount,
+          currency: 'LKR',
+        },
+        admin,
+      });
+    const bill = () => Invoice.findById(invoiceId).lean();
+
+    test('a part payment keeps the bill pending', async () => {
+      assert.equal((await pay(2000)).code, 200);
+      const b = await bill();
+      assert.deepEqual([b.status, b.paymentStatus, b.credit], ['pending', 'partially', 2000]);
+    });
+
+    test('paying in full marks the bill paid', async () => {
+      await pay(2000);
+      await pay(3000);
+      const b = await bill();
+      assert.deepEqual([b.status, b.paymentStatus, b.credit], ['paid', 'paid', 5000]);
+    });
+
+    test('deleting a payment from a paid bill puts it back to pending', async () => {
+      await pay(2000);
+      const second = (await pay(3000)).body.result;
+      assert.equal(
+        (await call(payments.delete, { params: { id: String(second._id) }, admin })).code,
+        200
+      );
+      const b = await bill();
+      assert.deepEqual([b.status, b.paymentStatus, b.credit], ['pending', 'partially', 2000]);
+    });
+
+    test('reducing a payment on a paid bill puts it back to pending', async () => {
+      const only = (await pay(5000)).body.result;
+      assert.equal((await bill()).status, 'paid');
+      const r = await call(payments.update, {
+        params: { id: String(only._id) },
+        body: { amount: 4000, number: 1, date: new Date('2026-12-21') },
+        admin,
+      });
+      assert.equal(r.code, 200);
+      const b = await bill();
+      assert.deepEqual([b.status, b.paymentStatus], ['pending', 'partially']);
+    });
+  });
+
+  describe('profit share is admin-only', () => {
+    test('admins get the split; mechanics get totals without the split', async () => {
+      const query = { month: '2026-03' };
+      const asAdmin = (await call(pnl, { query, admin: { role: 'admin' } })).body.result;
+      assert.equal(typeof asAdmin.mechanicShare, 'number');
+      assert.equal(typeof asAdmin.partnerShare, 'number');
+
+      const asMechanic = (await call(pnl, { query, admin: { role: 'mechanic' } })).body.result;
+      assert.equal(asMechanic.mechanicShare, undefined);
+      assert.equal(asMechanic.partnerShare, undefined);
+      assert.equal(typeof asMechanic.netProfit, 'number');
+      assert.equal(typeof asMechanic.totalRevenue, 'number');
     });
   });
 });

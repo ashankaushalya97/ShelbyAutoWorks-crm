@@ -5,6 +5,7 @@ const Invoice = mongoose.model('Invoice');
 const custom = require('@/controllers/pdfController');
 
 const { calculate } = require('@/helpers');
+const { statusAfterPayment } = require('@/utils/invoiceStatus');
 
 const create = async (req, res) => {
   // Creating a new document in the collection
@@ -60,15 +61,18 @@ const create = async (req, res) => {
     calculate.sub(total, discount) === calculate.add(credit, amount)
       ? 'paid'
       : calculate.add(credit, amount) > 0
-      ? 'partially'
-      : 'unpaid';
+        ? 'partially'
+        : 'unpaid';
 
   const invoiceUpdate = await Invoice.findOneAndUpdate(
     { _id: req.body.invoice },
     {
       $push: { payment: paymentId.toString() },
       $inc: { credit: amount },
-      $set: { paymentStatus: paymentStatus },
+      $set: {
+        paymentStatus: paymentStatus,
+        status: statusAfterPayment(currentInvoice.status, paymentStatus),
+      },
     },
     {
       new: true, // return the new result instead of the old one

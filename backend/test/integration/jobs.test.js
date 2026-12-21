@@ -266,7 +266,7 @@ describe('jobs integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }
       assert.equal(invoice.items[1].description, '5W-30');
       assert.equal(invoice.total, 9500);
       assert.equal(invoice.partsTotal, 0);
-      assert.equal(invoice.status, 'draft');
+      assert.equal(invoice.status, 'pending');
       assert.equal(invoice.paymentStatus, 'unpaid');
       assert.equal(invoice.taxRate, 0);
       assert.equal(invoice.notes, 'Check brakes next visit');

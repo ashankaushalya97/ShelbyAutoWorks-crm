@@ -5,6 +5,7 @@ const Invoice = mongoose.model('Invoice');
 const custom = require('@/controllers/pdfController');
 
 const { calculate } = require('@/helpers');
+const { statusAfterPayment } = require('@/utils/invoiceStatus');
 
 const update = async (req, res) => {
   if (req.body.amount === 0) {
@@ -41,8 +42,8 @@ const update = async (req, res) => {
     calculate.sub(total, discount) === calculate.add(previousCredit, changedAmount)
       ? 'paid'
       : calculate.add(previousCredit, changedAmount) > 0
-      ? 'partially'
-      : 'unpaid';
+        ? 'partially'
+        : 'unpaid';
 
   const updatedDate = new Date();
   const updates = {
@@ -69,6 +70,7 @@ const update = async (req, res) => {
       $inc: { credit: changedAmount },
       $set: {
         paymentStatus: paymentStatus,
+        status: statusAfterPayment(previousPayment.invoice.status, paymentStatus),
       },
     },
     {

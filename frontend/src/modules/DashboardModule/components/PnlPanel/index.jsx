@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react';
 import { Card, Row, Col, Statistic, DatePicker, Table, Divider, Typography } from 'antd';
 import { ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { useSelector } from 'react-redux';
 import { request } from '@/request';
+import { selectIsAdmin } from '@/redux/auth/selectors';
 
 const { Text } = Typography;
 
-const fmt = (n) =>
-  `LKR ${Number(n || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`;
+const fmt = (n) => `LKR ${Number(n || 0).toLocaleString('en-LK', { minimumFractionDigits: 2 })}`;
 
 const trendColumns = [
   { title: 'Month', dataIndex: 'month', key: 'month' },
@@ -26,6 +27,7 @@ export default function PnlPanel() {
   const [month, setMonth] = useState(dayjs().format('YYYY-MM'));
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const isAdmin = useSelector(selectIsAdmin);
 
   useEffect(() => {
     setLoading(true);
@@ -88,25 +90,36 @@ export default function PnlPanel() {
         </Col>
       </Row>
 
-      <Divider />
+      {/* Profit split: partners only (the API omits it for other roles) */}
+      {isAdmin && (
+        <>
+          <Divider />
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} sm={8}>
-          <Card size="small" title="Mechanic's Share (50%)">
-            <Text strong style={{ fontSize: 16 }}>{fmt(data?.mechanicShare)}</Text>
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card size="small" title="Partner 1 Share (25%)">
-            <Text strong style={{ fontSize: 16 }}>{fmt(data?.partnerShare)}</Text>
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card size="small" title="Partner 2 Share (25%)">
-            <Text strong style={{ fontSize: 16 }}>{fmt(data?.partnerShare)}</Text>
-          </Card>
-        </Col>
-      </Row>
+          <Row gutter={[16, 16]}>
+            <Col xs={24} sm={8}>
+              <Card size="small" title="Mechanic's Share (50%)">
+                <Text strong style={{ fontSize: 16 }}>
+                  {fmt(data?.mechanicShare)}
+                </Text>
+              </Card>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Card size="small" title="Partner 1 Share (25%)">
+                <Text strong style={{ fontSize: 16 }}>
+                  {fmt(data?.partnerShare)}
+                </Text>
+              </Card>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Card size="small" title="Partner 2 Share (25%)">
+                <Text strong style={{ fontSize: 16 }}>
+                  {fmt(data?.partnerShare)}
+                </Text>
+              </Card>
+            </Col>
+          </Row>
+        </>
+      )}
 
       <Divider />
 

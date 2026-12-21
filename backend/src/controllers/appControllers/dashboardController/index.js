@@ -3,6 +3,7 @@ const { monthRange, previousMonths } = require('@/utils/monthRange');
 const buildPnl = require('./buildPnl');
 const { calculate } = require('@/helpers');
 const { serviceShare } = require('@/utils/serviceShare');
+const { isAdminRole } = require('@/utils/roles');
 
 const TREND_MONTHS = 6;
 
@@ -78,9 +79,16 @@ const pnl = async (req, res) => {
     sumByMonth('Expense', months),
   ]);
 
+  const result = buildPnl({ month, months, revenue, expenses });
+  // The profit split is for the partners only
+  if (!isAdminRole(req.admin?.role)) {
+    delete result.mechanicShare;
+    delete result.partnerShare;
+  }
+
   return res.status(200).json({
     success: true,
-    result: buildPnl({ month, months, revenue, expenses }),
+    result,
     message: 'P&L data retrieved',
   });
 };

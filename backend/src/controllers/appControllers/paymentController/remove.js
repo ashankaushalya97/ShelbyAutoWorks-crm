@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const Model = mongoose.model('Payment');
 const Invoice = mongoose.model('Invoice');
+const { statusAfterPayment } = require('@/utils/invoiceStatus');
 
 const remove = async (req, res) => {
   // Find document by id and updates with the required fields
@@ -39,8 +40,8 @@ const remove = async (req, res) => {
     total - discount === previousCredit - previousAmount
       ? 'paid'
       : previousCredit - previousAmount > 0
-      ? 'partially'
-      : 'unpaid';
+        ? 'partially'
+        : 'unpaid';
 
   const updateInvoice = await Invoice.findOneAndUpdate(
     { _id: invoiceId },
@@ -51,6 +52,7 @@ const remove = async (req, res) => {
       $inc: { credit: -previousAmount },
       $set: {
         paymentStatus: paymentStatus,
+        status: statusAfterPayment(previousPayment.invoice.status, paymentStatus),
       },
     },
     {

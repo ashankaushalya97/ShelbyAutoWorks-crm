@@ -265,7 +265,7 @@ methods.bill = async (req, res) => {
         job: job._id,
         date: today,
         expiredDate: due,
-        status: 'draft',
+        status: 'pending', // job done, waiting for the customer to pay
         taxRate: 0,
         discount: 0,
         notes: job.notes || '',
