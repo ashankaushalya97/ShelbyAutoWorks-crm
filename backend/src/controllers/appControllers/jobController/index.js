@@ -221,9 +221,10 @@ methods.list = async (req, res) => {
   });
 };
 
-// One bill per job: services, then outside parts at cost. The job is claimed
-// (completed → billed) before the invoice is created, so a double click or a
-// retry can never produce a second bill.
+// One bill per job, listing the job's services. Outside parts are not billed —
+// they stay on the job as shop credit bills to track and settle. The job is
+// claimed (completed → billed) before the invoice is created, so a double click
+// or a retry can never produce a second bill.
 methods.bill = async (req, res) => {
   const job = await findJob(req.params.id);
   if (!job) return fail(res, 404, 'Job not found.');
@@ -232,6 +233,9 @@ methods.bill = async (req, res) => {
   }
   if (job.status !== 'completed') {
     return fail(res, 400, 'Mark the job completed before creating its bill.');
+  }
+  if (!job.services.length) {
+    return fail(res, 400, 'Add at least one service before creating the bill.');
   }
 
   const claimed = await Job().findOneAndUpdate(
@@ -242,28 +246,13 @@ methods.bill = async (req, res) => {
   if (!claimed) return fail(res, 409, 'This job has already been billed.');
 
   try {
-    const parts = await mongoose
-      .model('VendorBill')
-      .find({ job: job._id, removed: false })
-      .sort({ billDate: 1, created: 1, _id: 1 })
-      .lean();
-
-    const items = [
-      ...job.services.map((s) => ({
-        kind: 'service',
-        itemName: s.name,
-        description: s.description || '',
-        quantity: s.quantity ?? 1,
-        price: s.price,
-      })),
-      ...parts.map((p) => ({
-        kind: 'part',
-        itemName: p.description,
-        description: `Supplied by ${p.vendor}`,
-        quantity: 1,
-        price: p.amount,
-      })),
-    ];
+    const items = job.services.map((s) => ({
+      kind: 'service',
+      itemName: s.name,
+      description: s.description || '',
+      quantity: s.quantity ?? 1,
+      price: s.price,
+    }));
 
     const today = new Date();
     const due = new Date(today);

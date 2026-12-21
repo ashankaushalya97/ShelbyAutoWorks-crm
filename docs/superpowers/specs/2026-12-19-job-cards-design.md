@@ -45,6 +45,7 @@ Today the app has no job concept (the bill is the only record), expenses can't b
 
 - Outside parts are **not** main expenses; they are **credit bills from outside vendors, paid by the customer**.
 - **One bill per job.** A job includes **multiple services**.
+- **Change 2026-12-21:** outside parts are **not added to the customer's bill** at all. They are tracked on the job only, as shop credit bills to settle. This supersedes "customer pays for them on the job's bill" (§1 step 3, §2 goal 3, §6.1 part lines, §6.5 Parts section). Create bill lists the job's services only and is refused when the job has none. The P&L service-share logic (§6.2) stays for bills created before this change, which still carry part lines; new bills have `partsTotal` 0.
 
 ## 4. Approaches considered
 

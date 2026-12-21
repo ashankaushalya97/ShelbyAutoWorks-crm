@@ -251,7 +251,7 @@ describe('jobs integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }
       return id;
     };
 
-    test('bill lines: services then parts at cost', async () => {
+    test('bill lines are the services only — outside parts stay off the bill', async () => {
       const id = await completedJob();
       const r = await bill(id);
       assert.equal(r.code, 200);
@@ -261,14 +261,11 @@ describe('jobs integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }
         [
           ['service', 'Brake service', 1, 4500, 4500],
           ['service', 'Oil change', 2, 2500, 5000],
-          ['part', 'Front brake pads', 1, 12500, 12500],
-          ['part', 'Oil filter', 1, 1800, 1800],
         ]
       );
       assert.equal(invoice.items[1].description, '5W-30');
-      assert.equal(invoice.items[2].description, 'Supplied by Lanka Auto Parts');
-      assert.equal(invoice.total, 23800);
-      assert.equal(invoice.partsTotal, 14300);
+      assert.equal(invoice.total, 9500);
+      assert.equal(invoice.partsTotal, 0);
       assert.equal(invoice.status, 'draft');
       assert.equal(invoice.paymentStatus, 'unpaid');
       assert.equal(invoice.taxRate, 0);
@@ -328,11 +325,21 @@ describe('jobs integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }
       assert.notEqual(String(second.body.result._id), String(first._id));
     });
 
-    test('removed vendor bills are not billed', async () => {
+    test('outside parts are still tracked on the job after billing', async () => {
       const id = await completedJob();
-      const r = await bill(id);
-      const invoice = await mongoose.model('Invoice').findById(r.body.result._id).lean();
-      assert.ok(!invoice.items.some((i) => i.itemName === 'Wrong part'));
+      await bill(id);
+      const read = (await call(jobs.read, { params: { id: String(id) }, admin })).body.result;
+      assert.equal(read.partsTotal, 14300);
+      assert.equal(read.unsettledTotal, 14300);
+    });
+
+    test('a job with no services cannot be billed', async () => {
+      const { body } = await open({ client: String(kamal), vehicle: String(hilux) });
+      await update(body.result._id, { status: 'completed' });
+      const r = await bill(body.result._id);
+      assert.equal(r.code, 400);
+      assert.equal(r.body.message, 'Add at least one service before creating the bill.');
+      assert.equal((await Job.findById(body.result._id).lean()).status, 'completed');
     });
   });
 

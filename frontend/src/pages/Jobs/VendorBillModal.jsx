@@ -54,7 +54,7 @@ export default function VendorBillModal({ open, jobId, bill, onClose, onSaved })
         <Form.Item
           name="amount"
           label="Amount charged by the shop (LKR)"
-          extra="Goes on the customer's bill at this price."
+          extra="Tracked as owed to the shop. Not added to the customer's bill."
           rules={[{ required: true }, { type: 'number', min: 0.01, message: 'Enter the amount' }]}
         >
           <InputNumber min={0} style={{ width: '100%' }} />

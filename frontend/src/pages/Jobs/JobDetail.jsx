@@ -225,8 +225,6 @@ export default function JobDetail() {
     },
   ];
 
-  const billTotal = (job.servicesTotal || 0) + (job.partsTotal || 0);
-
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
       <Card
@@ -266,7 +264,7 @@ export default function JobDetail() {
             {job.status === 'completed' && (
               <Popconfirm
                 title="Create the customer's bill?"
-                description="Services and outside parts will be locked on this job."
+                description="The bill lists this job's services. Outside parts are not billed — they stay here to settle with the shops."
                 onConfirm={createBill}
               >
                 <Button
@@ -366,16 +364,13 @@ export default function JobDetail() {
 
       <Card>
         <Row gutter={[16, 16]}>
-          <Col xs={12} md={6}>
-            <Statistic title="Services" value={formatLKR(job.servicesTotal)} />
+          <Col xs={24} md={8}>
+            <Statistic title="Customer's bill (services)" value={formatLKR(job.servicesTotal)} />
           </Col>
-          <Col xs={12} md={6}>
-            <Statistic title="Outside parts" value={formatLKR(job.partsTotal)} />
+          <Col xs={12} md={8}>
+            <Statistic title="Outside parts (not billed)" value={formatLKR(job.partsTotal)} />
           </Col>
-          <Col xs={12} md={6}>
-            <Statistic title="Bill total" value={formatLKR(billTotal)} />
-          </Col>
-          <Col xs={12} md={6}>
+          <Col xs={12} md={8}>
             <Statistic
               title="Owed to shops"
               value={formatLKR(job.unsettledTotal)}

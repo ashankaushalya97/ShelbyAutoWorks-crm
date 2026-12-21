@@ -20,7 +20,7 @@ import { selectIsAdmin } from '@/redux/auth/selectors';
 import { formatLKR } from '@/utils/jobRules';
 
 // Outside parts bought on credit from parts shops: what the garage owes, per shop.
-// Not expenses — the customer pays for these on the job's bill.
+// Tracked only — never on the customer's bill, never an expense.
 export default function VendorBills() {
   const isAdmin = useSelector(selectIsAdmin);
   const [status, setStatus] = useState('unsettled');
