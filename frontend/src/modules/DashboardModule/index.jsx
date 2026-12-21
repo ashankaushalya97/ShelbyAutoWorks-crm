@@ -110,7 +110,7 @@ export default function DashboardModule() {
       result: quoteResult,
       isLoading: quoteLoading,
       entity: 'quote',
-      title: translate('quote'),
+      title: translate('quotation'),
     },
   ];
 

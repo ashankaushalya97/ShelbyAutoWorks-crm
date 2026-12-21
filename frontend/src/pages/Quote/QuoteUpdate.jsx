@@ -7,10 +7,10 @@ export default function QuoteUpdate() {
   const entity = 'quote';
 
   const Labels = {
-    PANEL_TITLE: translate('quote'),
-    DATATABLE_TITLE: translate('quote_list'),
-    ADD_NEW_ENTITY: translate('add_new_quote'),
-    ENTITY_NAME: translate('quote'),
+    PANEL_TITLE: translate('quotation'),
+    DATATABLE_TITLE: translate('quotation_list'),
+    ADD_NEW_ENTITY: translate('add_new_quotation'),
+    ENTITY_NAME: translate('quotation'),
   };
 
   const configPage = {

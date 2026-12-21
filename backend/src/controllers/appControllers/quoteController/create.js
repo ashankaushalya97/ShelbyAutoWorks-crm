@@ -54,7 +54,7 @@ const create = async (req, res) => {
   return res.status(200).json({
     success: true,
     result: updateResult,
-    message: 'Quote created successfully',
+    message: 'Quotation created successfully',
   });
 };
 module.exports = create;
