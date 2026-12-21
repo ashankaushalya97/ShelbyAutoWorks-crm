@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   EyeOutlined,
   EditOutlined,
@@ -25,6 +25,7 @@ import { generate as uniqueId } from 'shortid';
 import { useNavigate } from 'react-router-dom';
 
 import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
+import RecordPaymentModal from '@/components/RecordPaymentModal';
 
 function AddNewItem({ config }) {
   const navigate = useNavigate();
@@ -88,6 +89,12 @@ export default function DataTable({ config, extra = [] }) {
     allItems.filter(({ key, type }) => {
       if (key === 'edit') return canEdit(isAdmin, entity, record);
       if (key === 'delete' || type === 'divider') return canDelete(isAdmin, entity);
+      // Nothing left to pay on settled, cancelled or refunded bills
+      if (key === 'recordPayment') {
+        return (
+          record.paymentStatus !== 'paid' && !['cancelled', 'refunded'].includes(record.status)
+        );
+      }
       return true;
     });
 
@@ -111,10 +118,9 @@ export default function DataTable({ config, extra = [] }) {
     modal.open();
   };
 
-  const handleRecordPayment = (record) => {
-    dispatch(erp.currentItem({ data: record }));
-    navigate(`/invoice/pay/${record._id}`);
-  };
+  // Record a customer payment in a pop-up, without leaving the list
+  const [paymentInvoice, setPaymentInvoice] = useState(null);
+  const handleRecordPayment = (record) => setPaymentInvoice(record);
 
   dataTableColumns = [
     ...dataTableColumns,
@@ -221,6 +227,16 @@ export default function DataTable({ config, extra = [] }) {
         loading={listIsLoading}
         onChange={handelDataTableLoad}
         scroll={{ x: true }}
+      />
+
+      <RecordPaymentModal
+        open={Boolean(paymentInvoice)}
+        invoice={paymentInvoice}
+        onClose={() => setPaymentInvoice(null)}
+        onRecorded={() => {
+          setPaymentInvoice(null);
+          dispatcher();
+        }}
       />
     </>
   );

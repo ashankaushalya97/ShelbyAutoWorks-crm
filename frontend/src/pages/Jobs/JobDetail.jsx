@@ -19,23 +19,13 @@ import {
   Tag,
   Typography,
 } from 'antd';
-import {
-  PlusOutlined,
-  EditOutlined,
-  FileDoneOutlined,
-  PrinterOutlined,
-  DollarOutlined,
-} from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, FileDoneOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { request } from '@/request';
 import { selectIsAdmin } from '@/redux/auth/selectors';
 import { JOB_STATUS, nextStatuses, formatLKR } from '@/utils/jobRules';
 import ServiceModal from './ServiceModal';
 import VendorBillModal from './VendorBillModal';
-import RecordPaymentModal from '@/components/RecordPaymentModal';
-import calculate from '@/utils/calculate';
-import { API_BASE_URL } from '@/config/serverApiConfig';
-import storePersist from '@/redux/storePersist';
 
 const STATUS_ACTIONS = {
   waiting_parts: { label: 'Waiting for parts' },
@@ -87,19 +77,10 @@ export default function JobDetail() {
   const [serviceModal, setServiceModal] = useState({ open: false, index: null });
   const [partModal, setPartModal] = useState({ open: false, bill: null });
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [bill, setBill] = useState(null);
-  const [paymentOpen, setPaymentOpen] = useState(false);
 
   const load = useCallback(async () => {
     const res = await request.get({ entity: `job/read/${id}` });
-    if (res?.success) {
-      setJob(res.result);
-      // The customer's bill, once the job is billed: status, paid and balance
-      const billRes = res.result.invoice
-        ? await request.get({ entity: `invoice/read/${res.result.invoice}` })
-        : null;
-      setBill(billRes?.success ? billRes.result : null);
-    }
+    if (res?.success) setJob(res.result);
     setLoading(false);
   }, [id]);
 
@@ -148,12 +129,6 @@ export default function JobDetail() {
   if (!job) return <Alert type="error" message="Job not found" />;
 
   const editable = !['billed', 'cancelled'].includes(job.status);
-  const billDue = bill ? calculate.sub(bill.total, bill.discount || 0) : 0;
-  const billBalance = bill ? calculate.sub(billDue, bill.credit || 0) : 0;
-  const printBill = () => {
-    const token = storePersist.get('auth')?.current?.token;
-    window.open(`${API_BASE_URL}invoice/print/${bill._id}?token=${token}`, '_blank');
-  };
   const vehicle = job.vehicle || {};
 
   const serviceColumns = [
@@ -341,49 +316,6 @@ export default function JobDetail() {
         )}
       </Card>
 
-      {bill && (
-        <Card
-          title={
-            <Space wrap>
-              <span>Customer's bill · {bill.invoiceNumber}</span>
-              <Tag color={bill.status === 'paid' ? 'green' : 'gold'}>{bill.status}</Tag>
-            </Space>
-          }
-          extra={
-            <Space wrap>
-              {billBalance > 0 && !['cancelled', 'refunded'].includes(bill.status) && (
-                <Button
-                  type="primary"
-                  icon={<DollarOutlined />}
-                  onClick={() => setPaymentOpen(true)}
-                >
-                  Record payment
-                </Button>
-              )}
-              <Button icon={<PrinterOutlined />} onClick={printBill}>
-                Print bill
-              </Button>
-            </Space>
-          }
-        >
-          <Row gutter={[16, 16]}>
-            <Col xs={8}>
-              <Statistic title="Bill total" value={formatLKR(billDue)} />
-            </Col>
-            <Col xs={8}>
-              <Statistic title="Paid" value={formatLKR(bill.credit)} />
-            </Col>
-            <Col xs={8}>
-              <Statistic
-                title="Balance"
-                value={formatLKR(billBalance)}
-                valueStyle={billBalance > 0 ? { color: '#d46b08' } : { color: '#3f8600' }}
-              />
-            </Col>
-          </Row>
-        </Card>
-      )}
-
       <Card
         title="Services"
         extra={
@@ -462,15 +394,6 @@ export default function JobDetail() {
         onClose={() => setPartModal({ open: false, bill: null })}
         onSaved={() => {
           setPartModal({ open: false, bill: null });
-          load();
-        }}
-      />
-      <RecordPaymentModal
-        open={paymentOpen}
-        invoice={bill}
-        onClose={() => setPaymentOpen(false)}
-        onRecorded={() => {
-          setPaymentOpen(false);
           load();
         }}
       />
