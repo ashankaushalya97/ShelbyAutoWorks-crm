@@ -12,7 +12,7 @@ const Job = () => mongoose.model('Job');
 const fail = (res, code, message) =>
   res.status(code).json({ success: false, result: null, message });
 
-const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const { searchRegex } = require('@/utils/searchRegex');
 
 const servicesTotal = (services = []) =>
   services.reduce((sum, s) => calculate.add(sum, calculate.multiply(s.quantity ?? 1, s.price)), 0);
@@ -192,7 +192,7 @@ methods.list = async (req, res) => {
   }
 
   if (typeof req.query.q === 'string' && req.query.q.trim()) {
-    const pattern = new RegExp(escapeRegex(req.query.q.trim()), 'i');
+    const pattern = searchRegex(req.query.q);
     const [vehicles, clients] = await Promise.all([
       mongoose.model('Vehicle').find({ licensePlate: pattern }, { _id: 1 }).lean(),
       mongoose.model('Client').find({ name: pattern }, { _id: 1 }).lean(),

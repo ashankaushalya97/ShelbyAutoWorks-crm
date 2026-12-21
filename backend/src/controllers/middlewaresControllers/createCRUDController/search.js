@@ -1,3 +1,4 @@
+const { searchRegex } = require('@/utils/searchRegex');
 const search = async (Model, req, res) => {
   // console.log(req.query.fields)
   // if (req.query.q === undefined || req.query.q.trim() === '') {
@@ -15,7 +16,7 @@ const search = async (Model, req, res) => {
   const fields = { $or: [] };
 
   for (const field of fieldsArray) {
-    fields.$or.push({ [field]: { $regex: new RegExp(req.query.q, 'i') } });
+    fields.$or.push({ [field]: { $regex: searchRegex(req.query.q) } });
   }
   // console.log(fields)
 

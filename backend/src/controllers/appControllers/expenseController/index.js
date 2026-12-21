@@ -4,7 +4,7 @@ const buildExpenseQuery = require('./buildExpenseQuery');
 
 const methods = createCRUDController('Expense');
 
-const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const { searchRegex } = require('@/utils/searchRegex');
 
 // Paginated list with ?month=YYYY-MM&category=... filters, newest first.
 // Also honours the DataTable search box (?q=...) on the description.
@@ -14,7 +14,7 @@ methods.list = async (req, res) => {
   const limit = parseInt(req.query.items, 10) || 10;
 
   const query = buildExpenseQuery(req.query);
-  if (req.query.q) query.description = { $regex: new RegExp(escapeRegex(req.query.q), 'i') };
+  if (req.query.q) query.description = { $regex: searchRegex(req.query.q) };
 
   const [result, count] = await Promise.all([
     Model.find(query)

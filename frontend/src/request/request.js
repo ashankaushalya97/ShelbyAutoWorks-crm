@@ -136,7 +136,7 @@ const request = {
       includeToken();
       let query = '?';
       for (var key in options) {
-        query += key + '=' + options[key] + '&';
+        query += key + '=' + encodeURIComponent(options[key]) + '&';
       }
       query = query.slice(0, -1);
       // headersInstance.cancelToken = source.token;
@@ -157,7 +157,7 @@ const request = {
       includeToken();
       let query = '?';
       for (var key in options) {
-        query += key + '=' + options[key] + '&';
+        query += key + '=' + encodeURIComponent(options[key]) + '&';
       }
       query = query.slice(0, -1);
 
@@ -177,7 +177,7 @@ const request = {
       includeToken();
       let query = '?';
       for (var key in options) {
-        query += key + '=' + options[key] + '&';
+        query += key + '=' + encodeURIComponent(options[key]) + '&';
       }
       query = query.slice(0, -1);
 
@@ -255,7 +255,7 @@ const request = {
       includeToken();
       let query = '?';
       for (var key in options) {
-        query += key + '=' + options[key] + '&';
+        query += key + '=' + encodeURIComponent(options[key]) + '&';
       }
       query = query.slice(0, -1);
       const response = await axios.get(entity + '/summary' + query);

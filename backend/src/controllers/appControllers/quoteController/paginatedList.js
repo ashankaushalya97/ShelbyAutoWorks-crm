@@ -1,3 +1,4 @@
+const { searchRegex } = require('@/utils/searchRegex');
 const mongoose = require('mongoose');
 
 const Model = mongoose.model('Quote');
@@ -17,7 +18,7 @@ const paginatedList = async (req, res) => {
   fields = fieldsArray.length === 0 ? {} : { $or: [] };
 
   for (const field of fieldsArray) {
-    fields.$or.push({ [field]: { $regex: new RegExp(req.query.q, 'i') } });
+    fields.$or.push({ [field]: { $regex: searchRegex(req.query.q) } });
   }
 
   //  Query the database for a list of all results
