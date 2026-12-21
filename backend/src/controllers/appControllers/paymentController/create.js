@@ -38,6 +38,11 @@ const create = async (req, res) => {
     });
   }
   req.body['createdBy'] = req.admin._id;
+  // Number payments automatically when the form doesn't send one (job page pop-up)
+  if (!req.body.number) {
+    const last = await Model.findOne({}, { number: 1 }).sort({ number: -1 }).lean();
+    req.body.number = (last?.number || 0) + 1;
+  }
 
   const result = await Model.create(req.body);
 

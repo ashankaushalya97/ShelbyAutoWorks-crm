@@ -365,6 +365,24 @@ describe('money integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' 
       });
     const bill = () => Invoice.findById(invoiceId).lean();
 
+    test('payments without a number are numbered automatically', async () => {
+      const send = (amount) =>
+        call(payments.create, {
+          body: {
+            invoice: String(invoiceId),
+            client: String(clientId),
+            date: new Date('2026-12-21'),
+            amount,
+            currency: 'LKR',
+          },
+          admin,
+        });
+      const first = await send(1000);
+      const second = await send(1000);
+      assert.equal(first.code, 200);
+      assert.deepEqual([first.body.result.number, second.body.result.number], [1, 2]);
+    });
+
     test('a part payment keeps the bill pending', async () => {
       assert.equal((await pay(2000)).code, 200);
       const b = await bill();
