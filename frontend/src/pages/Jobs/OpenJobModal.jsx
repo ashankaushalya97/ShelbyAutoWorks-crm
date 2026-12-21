@@ -41,7 +41,16 @@ export default function OpenJobModal({ open, onClose, onOpened }) {
       destroyOnClose
     >
       <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
-        <Form.Item name="client" label="Customer" rules={[{ required: true }]}>
+        {/* The form field is the hidden input, set only when a customer is picked —
+            naming the outer item would feed it the search text as it is typed */}
+        <Form.Item label="Customer" required>
+          <Form.Item
+            name="client"
+            noStyle
+            rules={[{ required: true, message: 'Choose the customer' }]}
+          >
+            <input type="hidden" />
+          </Form.Item>
           <Space.Compact style={{ width: '100%' }}>
             <div style={{ flex: 1 }}>
               <AutoCompleteAsync

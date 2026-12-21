@@ -7,7 +7,13 @@ const methods = createCRUDController('Vehicle');
 methods.listAll = async (req, res) => {
   const Model = mongoose.model('Vehicle');
   const filter = { removed: false };
-  if (req.query.client) filter.customer = req.query.client;
+  if (req.query.client) {
+    // Not a customer id (e.g. half-typed search text): that customer has no vehicles
+    if (!mongoose.isValidObjectId(req.query.client)) {
+      return res.status(203).json({ success: false, result: [], message: 'Collection is Empty' });
+    }
+    filter.customer = req.query.client;
+  }
 
   const result = await Model.find(filter).sort({ created: 'desc' }).exec();
 

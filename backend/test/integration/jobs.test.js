@@ -101,6 +101,20 @@ describe('jobs integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }
     assert.match(second.body.result.jobNumber, /-002$/);
   });
 
+  test("a customer's vehicles: lists theirs; a bad customer id is just empty, not a 500", async () => {
+    const vehicles = require('@/controllers/appControllers/vehicleController');
+    const listAll = (client) => call(vehicles.listAll, { query: { client } });
+
+    const mine = await listAll(String(kamal));
+    assert.deepEqual(
+      mine.body.result.map((v) => String(v._id)),
+      [String(hilux)]
+    );
+    const typed = await listAll('test');
+    assert.equal(typed.body.success, false);
+    assert.deepEqual(typed.body.result, []);
+  });
+
   test('vehicle must belong to client', async () => {
     const r = await open({ client: String(kamal), vehicle: String(corolla) });
     assert.equal(r.code, 400);

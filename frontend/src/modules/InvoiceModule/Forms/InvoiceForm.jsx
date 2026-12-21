@@ -90,11 +90,16 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
       {/* Row 1: Customer + Vehicle */}
       <Row gutter={[12, 0]}>
         <Col span={10}>
-          <Form.Item
-            name="client"
-            label={translate('Customer')}
-            rules={[{ required: true, message: 'Please select a customer' }]}
-          >
+          {/* The form field is the hidden input, set only when a customer is picked —
+              naming the outer item would feed it the search text as it is typed */}
+          <Form.Item label={translate('Customer')} required>
+            <Form.Item
+              name="client"
+              noStyle
+              rules={[{ required: true, message: 'Please select a customer' }]}
+            >
+              <input type="hidden" />
+            </Form.Item>
             <Space.Compact style={{ width: '100%' }}>
               <div style={{ flex: 1 }}>
                 <AutoCompleteAsync
@@ -118,10 +123,12 @@ function LoadInvoiceForm({ subTotal = 0, current = null }) {
           </Form.Item>
         </Col>
         <Col span={10}>
-          <Form.Item name="vehicle" label="Vehicle">
+          <Form.Item label="Vehicle">
             <Space.Compact style={{ width: '100%' }}>
               <div style={{ flex: 1 }}>
-                <VehicleSelectAsync clientId={selectedClientId} refreshKey={vehicleRefreshKey} />
+                <Form.Item name="vehicle" noStyle>
+                  <VehicleSelectAsync clientId={selectedClientId} refreshKey={vehicleRefreshKey} />
+                </Form.Item>
               </div>
               <Button
                 icon={<CarOutlined />}
