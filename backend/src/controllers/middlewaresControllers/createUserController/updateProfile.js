@@ -14,18 +14,12 @@ const updateProfile = async (userModel, req, res) => {
     });
   }
 
-  let updates = req.body.photo
-    ? {
-        email: req.body.email,
-        name: req.body.name,
-        surname: req.body.surname,
-        photo: req.body.photo,
-      }
-    : {
-        email: req.body.email,
-        name: req.body.name,
-        surname: req.body.surname,
-      };
+  // No profile photos — name and login only
+  const updates = {
+    email: req.body.email,
+    name: req.body.name,
+    surname: req.body.surname,
+  };
   // Find document by id and updates with the required fields
   const result = await User.findOneAndUpdate(
     { _id: userProfile._id, removed: false },

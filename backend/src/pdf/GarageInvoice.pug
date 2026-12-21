@@ -3,7 +3,9 @@ html
   head
     meta(charset="UTF-8")
     meta(name="viewport" content="width=device-width, initial-scale=1")
-    title #{model.invoiceNumber || 'Invoice'} — Shelby Auto Works
+    - const isQuote = doc === 'quote'
+    - const docNumber = isQuote ? ('#' + model.number + '/' + model.year) : (model.invoiceNumber || ('#' + model.number + '/' + model.year))
+    title #{isQuote ? 'Quotation ' + docNumber : docNumber} — Shelby Auto Works
     style.
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body { font-family: sans-serif; font-size: 13px; color: #222; padding: 30px; }
@@ -61,23 +63,30 @@ html
 
     .meta
       .block
-        h3 Bill To
+        h3= isQuote ? 'Prepared For' : 'Bill To'
         p #{model.client.name}
         if model.client.phone
           p #{model.client.phone}
         if model.client.address
           p #{model.client.address}
       .block
-        h3 Invoice
-        p
-          strong #{model.invoiceNumber || ('#' + model.number + '/' + model.year)}
-        p Date: #{moment(model.date).format(dateFormat)}
-        p Due: #{moment(model.expiredDate).format(dateFormat)}
-        p
-          | Status: &nbsp;
-          span(class='badge ' + model.paymentStatus) #{model.paymentStatus}
-        if model.paymentMethod
-          p Payment: #{model.paymentMethod.charAt(0).toUpperCase() + model.paymentMethod.slice(1)}
+        if isQuote
+          h3 Quotation
+          p
+            strong Quotation #{docNumber}
+          p Date: #{moment(model.date).format(dateFormat)}
+          p Valid until: #{moment(model.expiredDate).format(dateFormat)}
+        else
+          h3 Invoice
+          p
+            strong #{docNumber}
+          p Date: #{moment(model.date).format(dateFormat)}
+          p Due: #{moment(model.expiredDate).format(dateFormat)}
+          p
+            | Status: &nbsp;
+            span(class='badge ' + model.paymentStatus) #{model.paymentStatus}
+          if model.paymentMethod
+            p Payment: #{model.paymentMethod.charAt(0).toUpperCase() + model.paymentMethod.slice(1)}
 
     if model.vehicle
       .vehicle-block
@@ -138,6 +147,10 @@ html
         tr
           td Subtotal
           td.r #{moneyFormatter({amount: model.subTotal})}
+        if model.taxTotal
+          tr
+            td Tax
+            td.r #{moneyFormatter({amount: model.taxTotal})}
         tr.grand
           td TOTAL
           td.r #{moneyFormatter({amount: model.total})}

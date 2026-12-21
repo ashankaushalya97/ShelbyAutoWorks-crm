@@ -2,7 +2,6 @@ const mongoose = require('mongoose');
 
 const Model = mongoose.model('Invoice');
 
-const custom = require('@/controllers/pdfController');
 
 const { calculate } = require('@/helpers');
 const { computeInvoiceTotals } = require('@/utils/invoiceTotals');

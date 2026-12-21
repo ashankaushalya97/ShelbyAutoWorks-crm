@@ -10,10 +10,10 @@ const { globSync } = require('glob');
 const TEST_DATABASE = process.env.TEST_DATABASE;
 
 describe('printed bill integration', { skip: !TEST_DATABASE && 'TEST_DATABASE not set' }, () => {
-  let printPdf, Invoice, Job;
+  let printPdf, printQuote, Invoice, Quote, Job;
   let client, vehicle;
 
-  const print = (id) =>
+  const print = (id, fn = printPdf) =>
     new Promise((resolve, reject) => {
       const res = {
         setHeader() {},
@@ -28,7 +28,7 @@ describe('printed bill integration', { skip: !TEST_DATABASE && 'TEST_DATABASE no
           resolve({ code: this.code || 200, html });
         },
       };
-      Promise.resolve(printPdf({ params: { id: String(id) }, query: {} }, res)).catch(reject);
+      Promise.resolve(fn({ params: { id: String(id) }, query: {} }, res)).catch(reject);
     });
 
   // Text content only, whitespace collapsed, so assertions don't depend on markup
@@ -58,7 +58,9 @@ describe('printed bill integration', { skip: !TEST_DATABASE && 'TEST_DATABASE no
   before(async () => {
     for (const f of globSync('./src/models/**/*.js')) require(path.resolve(f));
     printPdf = require('@/controllers/appControllers/invoiceController').printPdf;
+    printQuote = require('@/controllers/appControllers/quoteController').printPdf;
     Invoice = mongoose.model('Invoice');
+    Quote = mongoose.model('Quote');
     Job = mongoose.model('Job');
     await mongoose.connect(TEST_DATABASE, { dbName: 'shelby-test-print' });
   });
@@ -155,5 +157,38 @@ describe('printed bill integration', { skip: !TEST_DATABASE && 'TEST_DATABASE no
     assert.match(t, /TOTAL LKR 5,000\.00/);
     assert.doesNotMatch(t, /Job No\./);
     assert.doesNotMatch(t, /Services subtotal|Parts subtotal/);
+  });
+
+  test('quotation prints like the bill, titled Quotation with a valid-until date', async () => {
+    const quote = await Quote.create({
+      number: 3,
+      year: 2026,
+      date: new Date('2026-12-21'),
+      expiredDate: new Date('2027-01-20'),
+      client,
+      items: [{ itemName: 'Full service', quantity: 1, price: 18000, total: 18000 }],
+      subTotal: 18000,
+      taxTotal: 0,
+      total: 18000,
+      notes: 'Parts extra if needed',
+      createdBy: new mongoose.Types.ObjectId(),
+      currency: 'LKR',
+    });
+    const { code, html } = await print(quote._id, printQuote);
+    const t = text(html);
+    assert.equal(code, 200);
+    assert.match(html, /<title>Quotation #3\/2026/);
+    assert.match(t, /Quotation #3\/2026/);
+    assert.match(t, /Kamal Perera/);
+    assert.match(t, /Full service/);
+    assert.match(t, /Valid until: 20\/01\/2027/);
+    assert.match(t, /TOTAL LKR 18,000\.00/);
+    assert.match(t, /Parts extra if needed/);
+    assert.doesNotMatch(t, /Invoice|Bill To|Status:/);
+  });
+
+  test('printing a missing quotation is a 404', async () => {
+    const { code } = await print(new mongoose.Types.ObjectId(), printQuote);
+    assert.equal(code, 404);
   });
 });

@@ -11,7 +11,6 @@ import { useNavigate } from 'react-router-dom';
 import { selectCurrentAdmin } from '@/redux/auth/selectors';
 
 import useLanguage from '@/locale/useLanguage';
-import { FILE_BASE_URL } from '@/config/serverApiConfig';
 
 const AdminInfo = ({ config }) => {
   const translate = useLanguage();
@@ -56,11 +55,10 @@ const AdminInfo = ({ config }) => {
         <Col xs={{ span: 24 }} sm={{ span: 7 }} md={{ span: 5 }}>
           <Avatar
             className="last left"
-            src={currentAdmin?.photo ? FILE_BASE_URL + currentAdmin?.photo : undefined}
             size={96}
             style={{
               color: '#f56a00',
-              backgroundColor: currentAdmin?.photo ? 'none' : '#fde3cf',
+              backgroundColor: '#fde3cf',
               boxShadow: 'rgba(150, 190, 238, 0.35) 0px 0px 15px 3px',
               fontSize: '48px',
             }}

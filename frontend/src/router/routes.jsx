@@ -76,7 +76,7 @@ let routes = {
     { path: '/settings/edit/:settingsKey', element: <AdminRoute element={<Settings />} /> },
     { path: '/payment/mode', element: <AdminRoute element={<PaymentMode />} /> },
     { path: '/taxes', element: <AdminRoute element={<Taxes />} /> },
-    { path: '/profile', element: <Profile /> },
+    { path: '/profile', element: <AdminRoute element={<Profile />} /> },
     { path: '*', element: <NotFound /> },
   ],
 };

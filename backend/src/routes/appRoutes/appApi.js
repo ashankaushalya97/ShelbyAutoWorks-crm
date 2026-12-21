@@ -55,8 +55,9 @@ routesList.forEach(({ entity, controllerName }) => {
 const dashboardController = require('@/controllers/appControllers/dashboardController');
 router.route('/dashboard/pnl').get(catchErrors(dashboardController.pnl));
 
-// Printable garage bill — returns branded HTML for browser printing
+// Printable garage bill and quotation — branded HTML for browser printing
 router.route('/invoice/print/:id').get(catchErrors(appControllers['invoiceController'].printPdf));
+router.route('/quote/print/:id').get(catchErrors(appControllers['quoteController'].printPdf));
 // One bill per job (any role)
 router.route('/job/bill/:id').post(catchErrors(appControllers['jobController'].bill));
 

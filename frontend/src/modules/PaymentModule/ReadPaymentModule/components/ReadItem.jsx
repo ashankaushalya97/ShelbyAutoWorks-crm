@@ -4,7 +4,6 @@ import { Button, Row, Col, Descriptions, Statistic, Tag, Divider, Typography } f
 import { PageHeader } from '@ant-design/pro-layout';
 import {
   EditOutlined,
-  FilePdfOutlined,
   CloseCircleOutlined,
   MailOutlined,
   ExportOutlined,
@@ -18,7 +17,6 @@ import { generate as uniqueId } from 'shortid';
 
 import { selectCurrentItem } from '@/redux/erp/selectors';
 
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
 import { useMoney } from '@/settings';
 
 import useMail from '@/hooks/useMail';
@@ -88,18 +86,6 @@ export default function ReadItem({ config, selectedItem }) {
             icon={<CloseCircleOutlined />}
           >
             {translate('Close')}
-          </Button>,
-          <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              window.open(
-                `${DOWNLOAD_BASE_URL}${entity}/${entity}-${currentErp._id}.pdf`,
-                '_blank'
-              );
-            }}
-            icon={<FilePdfOutlined />}
-          >
-            {translate('Download PDF')}
           </Button>,
           <Button
             key={`${uniqueId()}`}

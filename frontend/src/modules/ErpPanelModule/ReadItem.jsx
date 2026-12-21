@@ -5,7 +5,6 @@ import { Button, Row, Col, Descriptions, Statistic, Tag } from 'antd';
 import { PageHeader } from '@ant-design/pro-layout';
 import {
   EditOutlined,
-  FilePdfOutlined,
   CloseCircleOutlined,
   RetweetOutlined,
   MailOutlined,
@@ -21,7 +20,6 @@ import { selectCurrentItem } from '@/redux/erp/selectors';
 import { selectIsAdmin } from '@/redux/auth/selectors';
 import { canEdit } from '@/utils/permissions';
 
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
 import { useMoney, useDate } from '@/settings';
 import useMail from '@/hooks/useMail';
 import { useNavigate } from 'react-router-dom';
@@ -151,18 +149,6 @@ export default function ReadItem({ config, selectedItem }) {
             icon={<CloseCircleOutlined />}
           >
             {translate('Close')}
-          </Button>,
-          <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              window.open(
-                `${DOWNLOAD_BASE_URL}${entity}/${entity}-${currentErp._id}.pdf`,
-                '_blank'
-              );
-            }}
-            icon={<FilePdfOutlined />}
-          >
-            {translate('Download PDF')}
           </Button>,
           // Bills aren't emailed — they're printed for the customer
           entity !== 'invoice' && (

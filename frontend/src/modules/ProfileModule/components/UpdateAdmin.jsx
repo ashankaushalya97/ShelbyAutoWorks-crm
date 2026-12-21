@@ -33,9 +33,6 @@ const UpdateAdmin = ({ config }) => {
   };
 
   const onSubmit = (fieldsValue) => {
-    if (fieldsValue.file) {
-      fieldsValue.file = fieldsValue.file[0].originFileObj;
-    }
 
     dispatch(updateProfile({ entity: 'admin/profile', jsonData: fieldsValue }));
   };

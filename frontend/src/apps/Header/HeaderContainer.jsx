@@ -6,9 +6,7 @@ import { Avatar, Dropdown, Layout, Badge, Button } from 'antd';
 
 import { LogoutOutlined, ToolOutlined, UserOutlined } from '@ant-design/icons';
 
-import { selectCurrentAdmin } from '@/redux/auth/selectors';
-
-import { FILE_BASE_URL } from '@/config/serverApiConfig';
+import { selectCurrentAdmin, selectIsAdmin } from '@/redux/auth/selectors';
 
 import useLanguage from '@/locale/useLanguage';
 
@@ -16,6 +14,7 @@ import UpgradeButton from './UpgradeButton';
 
 export default function HeaderContent() {
   const currentAdmin = useSelector(selectCurrentAdmin);
+  const isAdmin = useSelector(selectIsAdmin);
   const { Header } = Layout;
 
   const translate = useLanguage();
@@ -23,14 +22,13 @@ export default function HeaderContent() {
   const ProfileDropdown = () => {
     const navigate = useNavigate();
     return (
-      <div className="profileDropdown" onClick={() => navigate('/profile')}>
+      <div className="profileDropdown" onClick={() => isAdmin && navigate('/profile')}>
         <Avatar
           size="large"
           className="last"
-          src={currentAdmin?.photo ? FILE_BASE_URL + currentAdmin?.photo : undefined}
           style={{
             color: '#f56a00',
-            backgroundColor: currentAdmin?.photo ? 'none' : '#fde3cf',
+            backgroundColor: '#fde3cf',
             boxShadow: 'rgba(150, 190, 238, 0.35) 0px 0px 6px 1px',
           }}
         >
@@ -58,24 +56,28 @@ export default function HeaderContent() {
     {
       type: 'divider',
     },
-    {
-      icon: <UserOutlined />,
-      key: 'settingProfile',
-      label: (
-        <Link to={'/profile'}>
-          <DropdownMenu text={translate('profile_settings')} />
-        </Link>
-      ),
-    },
-    {
-      icon: <ToolOutlined />,
-      key: 'settingApp',
-      label: <Link to={'/settings'}>{translate('app_settings')}</Link>,
-    },
-
-    {
-      type: 'divider',
-    },
+    // Profile and app settings are for admins only
+    ...(isAdmin
+      ? [
+          {
+            icon: <UserOutlined />,
+            key: 'settingProfile',
+            label: (
+              <Link to={'/profile'}>
+                <DropdownMenu text={translate('profile_settings')} />
+              </Link>
+            ),
+          },
+          {
+            icon: <ToolOutlined />,
+            key: 'settingApp',
+            label: <Link to={'/settings'}>{translate('app_settings')}</Link>,
+          },
+          {
+            type: 'divider',
+          },
+        ]
+      : []),
 
     {
       icon: <LogoutOutlined />,
@@ -106,10 +108,9 @@ export default function HeaderContent() {
         {/* <Badge dot> */}
         <Avatar
           className="last"
-          src={currentAdmin?.photo ? FILE_BASE_URL + currentAdmin?.photo : undefined}
           style={{
             color: '#f56a00',
-            backgroundColor: currentAdmin?.photo ? 'none' : '#fde3cf',
+            backgroundColor: '#fde3cf',
             boxShadow: 'rgba(150, 190, 238, 0.35) 0px 0px 10px 2px',
             float: 'right',
             cursor: 'pointer',

@@ -17,14 +17,11 @@ router.route('/admin/create').post(adminGuard, catchErrors(userController.create
 router.route('/admin/update/:id').patch(adminGuard, catchErrors(userController.update));
 router.route('/admin/password-update/:id').patch(adminGuard, catchErrors(userController.resetPassword));
 
-// Profile — any logged-in user
-router.route('/admin/profile/password').patch(catchErrors(adminController.updateProfilePassword));
+// Profile — admin only; staff accounts are managed from the Users page
 router
-  .route('/admin/profile/update')
-  .patch(
-    singleStorageUpload({ entity: 'admin', fieldName: 'photo', fileType: 'image' }),
-    catchErrors(adminController.updateProfile)
-  );
+  .route('/admin/profile/password')
+  .patch(adminGuard, catchErrors(adminController.updateProfilePassword));
+router.route('/admin/profile/update').patch(adminGuard, catchErrors(adminController.updateProfile));
 
 // Settings — reads open to all, writes admin only
 router.route('/setting/create').post(adminGuard, catchErrors(settingController.create));

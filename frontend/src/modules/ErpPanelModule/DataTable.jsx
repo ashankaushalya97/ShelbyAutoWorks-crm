@@ -3,7 +3,6 @@ import {
   EyeOutlined,
   EditOutlined,
   DeleteOutlined,
-  FilePdfOutlined,
   RedoOutlined,
   PlusOutlined,
   EllipsisOutlined,
@@ -24,7 +23,6 @@ import { useErpContext } from '@/context/erp';
 import { generate as uniqueId } from 'shortid';
 import { useNavigate } from 'react-router-dom';
 
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
 import RecordPaymentModal from '@/components/RecordPaymentModal';
 
 function AddNewItem({ config }) {
@@ -67,11 +65,6 @@ export default function DataTable({ config, extra = [] }) {
       key: 'edit',
       icon: <EditOutlined />,
     },
-    {
-      label: translate('Download'),
-      key: 'download',
-      icon: <FilePdfOutlined />,
-    },
     ...extra,
     {
       type: 'divider',
@@ -109,10 +102,6 @@ export default function DataTable({ config, extra = [] }) {
     dispatch(erp.currentAction({ actionType: 'update', data }));
     navigate(`/${entity}/update/${record._id}`);
   };
-  const handleDownload = (record) => {
-    window.open(`${DOWNLOAD_BASE_URL}${entity}/${entity}-${record._id}.pdf`, '_blank');
-  };
-
   const handleDelete = (record) => {
     dispatch(erp.currentAction({ actionType: 'delete', data: record }));
     modal.open();
@@ -139,9 +128,6 @@ export default function DataTable({ config, extra = [] }) {
                   break;
                 case 'edit':
                   handleEdit(record);
-                  break;
-                case 'download':
-                  handleDownload(record);
                   break;
                 case 'delete':
                   handleDelete(record);
