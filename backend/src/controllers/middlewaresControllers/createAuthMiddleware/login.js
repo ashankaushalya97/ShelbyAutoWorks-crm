@@ -9,11 +9,10 @@ const login = async (req, res, { userModel }) => {
   const UserModel = mongoose.model(userModel);
   const { email, password } = req.body;
 
-  // validate
+  // validate — the main admin signs in with a plain username ("admin"), so this
+  // field takes a username or an email; staff accounts still use their email
   const objectSchema = Joi.object({
-    email: Joi.string()
-      .email({ tlds: { allow: true } })
-      .required(),
+    email: Joi.string().trim().lowercase().required(),
     password: Joi.string().required(),
   });
 
@@ -28,14 +27,14 @@ const login = async (req, res, { userModel }) => {
     });
   }
 
-  const user = await UserModel.findOne({ email: email, removed: false });
+  const user = await UserModel.findOne({ email: value.email, removed: false });
 
   // console.log(user);
   if (!user)
     return res.status(404).json({
       success: false,
       result: null,
-      message: 'No account with this email has been registered.',
+      message: 'No account with this username or email.',
     });
 
   const databasePassword = await UserPasswordModel.findOne({ user: user._id, removed: false });

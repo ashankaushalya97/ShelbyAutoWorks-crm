@@ -43,14 +43,11 @@ export default function AdminForm({ isUpdateForm = false }) {
         <Input autoComplete="off" />
       </Form.Item>
       <Form.Item
-        label={translate('email')}
+        label="Username or email"
         name="email"
         rules={[
           {
             required: true,
-          },
-          {
-            type: 'email',
           },
         ]}
       >

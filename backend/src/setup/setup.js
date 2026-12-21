@@ -9,18 +9,22 @@ mongoose.connect(process.env.DATABASE);
 
 async function setupApp() {
   try {
+    // The admin's password comes from the environment so it never lives in git
+    const adminPassword = process.env.SETUP_ADMIN_PASSWORD;
+    if (!adminPassword) throw new Error('Set SETUP_ADMIN_PASSWORD to the admin password first.');
+
     const Admin = require('../models/coreModels/Admin');
     const AdminPassword = require('../models/coreModels/AdminPassword');
     const newAdminPassword = new AdminPassword();
 
     const salt = uniqueId();
 
-    const passwordHash = newAdminPassword.generateHash(salt, 'admin123');
+    const passwordHash = newAdminPassword.generateHash(salt, adminPassword);
 
     const demoAdmin = {
-      email: 'admin@admin.com',
-      name: 'IDURAR',
-      surname: 'Admin',
+      email: 'admin', // signs in with the username "admin"
+      name: 'Admin',
+      surname: '',
       enabled: true,
       role: 'admin',
     };
@@ -58,11 +62,8 @@ async function setupApp() {
     console.log('👍 Taxes created : Done!');
 
     await PaymentMode.insertMany([
-      {
-        name: 'Default Payment',
-        description: 'Default Payment Mode (Cash , Wire Transfert)',
-        isDefault: true,
-      },
+      { name: 'Pay by cash', description: 'Cash', isDefault: true },
+      { name: 'Pay by bank transfer', description: 'Bank transfer' },
     ]);
     console.log('👍 PaymentMode created : Done!');
 

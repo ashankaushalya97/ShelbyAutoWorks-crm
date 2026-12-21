@@ -99,6 +99,21 @@ describe('user management integration', { skip: !TEST_DATABASE && 'TEST_DATABASE
     assert.equal(l.body.result.role, 'mechanic');
   });
 
+  test('the main admin logs in with a plain username, not an email', async () => {
+    const admin = await new Admin({ name: 'Admin', email: 'admin', role: 'admin', enabled: true }).save();
+    const salt = 'salt-admin';
+    await new AdminPassword({
+      user: admin._id,
+      salt,
+      password: new AdminPassword().generateHash(salt, 'garage-pass'),
+      emailVerified: true,
+    }).save();
+
+    assert.equal((await login('admin', 'garage-pass')).code, 200);
+    assert.equal((await login(' Admin ', 'garage-pass')).code, 200);
+    assert.equal((await login('', 'garage-pass')).code, 409);
+  });
+
   test('create rejects duplicates, short passwords and unknown roles', async () => {
     await create({ name: 'A', email: 'a@example.com', password: 'longenough', role: 'mechanic' });
     assert.equal(
