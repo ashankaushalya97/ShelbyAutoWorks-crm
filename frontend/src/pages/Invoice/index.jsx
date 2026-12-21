@@ -6,6 +6,13 @@ import { tagColor } from '@/utils/statusTagColor';
 import { useMoney, useDate } from '@/settings';
 import InvoiceDataTableModule from '@/modules/InvoiceModule/InvoiceDataTableModule';
 
+// Coloured status tag, like the job status on the Jobs list
+const statusTag = (status) => {
+  const { color, label = status } = tagColor(status);
+  const text = label ? label.charAt(0).toUpperCase() + label.slice(1) : '';
+  return <Tag color={color}>{text}</Tag>;
+};
+
 export default function Invoice() {
   const translate = useLanguage();
   const { dateFormat } = useDate();
@@ -21,7 +28,9 @@ export default function Invoice() {
   const dataTableColumns = [
     {
       title: translate('Number'),
-      dataIndex: 'number',
+      dataIndex: 'invoiceNumber',
+      onCell: () => ({ style: { whiteSpace: 'nowrap' } }),
+      render: (invoiceNumber, record) => invoiceNumber || record.number,
     },
     {
       title: translate('Client'),
@@ -74,10 +83,12 @@ export default function Invoice() {
     {
       title: translate('Status'),
       dataIndex: 'status',
+      render: statusTag,
     },
     {
       title: translate('Payment'),
       dataIndex: 'paymentStatus',
+      render: statusTag,
     },
   ];
 

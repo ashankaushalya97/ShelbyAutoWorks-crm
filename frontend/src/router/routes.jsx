@@ -20,7 +20,6 @@ const Invoice = lazy(() => import('@/pages/Invoice'));
 const InvoiceCreate = lazy(() => import('@/pages/Invoice/InvoiceCreate'));
 const InvoiceRead = lazy(() => import('@/pages/Invoice/InvoiceRead'));
 const InvoiceUpdate = lazy(() => import('@/pages/Invoice/InvoiceUpdate'));
-const InvoiceRecordPayment = lazy(() => import('@/pages/Invoice/InvoiceRecordPayment'));
 
 const Quote = lazy(() => import('@/pages/Quote/index'));
 const QuoteCreate = lazy(() => import('@/pages/Quote/QuoteCreate'));
@@ -63,7 +62,6 @@ let routes = {
     { path: '/invoice/create', element: <InvoiceCreate /> },
     { path: '/invoice/read/:id', element: <InvoiceRead /> },
     { path: '/invoice/update/:id', element: <InvoiceUpdate /> },
-    { path: '/invoice/pay/:id', element: <InvoiceRecordPayment /> },
 
     { path: '/quote', element: <Quote /> },
     { path: '/quote/create', element: <QuoteCreate /> },
