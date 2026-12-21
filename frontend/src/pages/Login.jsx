@@ -41,7 +41,6 @@ const LoginPage = () => {
           layout="vertical"
           name="normal_login"
           className="login-form"
-          initialValues={{ remember: true }}
           onFinish={onFinish}
         >
           <LoginForm />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Form, Input, Checkbox } from 'antd';
+import { Form, Input } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 
 import useLanguage from '@/locale/useLanguage';
@@ -38,15 +38,6 @@ export default function LoginForm() {
           autoComplete="current-password"
           size="large"
         />
-      </Form.Item>
-
-      <Form.Item>
-        <Form.Item name="remember" valuePropName="checked" noStyle>
-          <Checkbox>{translate('Remember me')}</Checkbox>
-        </Form.Item>
-        <a className="login-form-forgot" href="/forgetpassword" style={{ marginLeft: '0px' }}>
-          {translate('Forgot password')}
-        </a>
       </Form.Item>
     </div>
   );
