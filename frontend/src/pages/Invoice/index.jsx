@@ -85,11 +85,6 @@ export default function Invoice() {
       dataIndex: 'status',
       render: statusTag,
     },
-    {
-      title: translate('Payment'),
-      dataIndex: 'paymentStatus',
-      render: statusTag,
-    },
   ];
 
   const Labels = {
