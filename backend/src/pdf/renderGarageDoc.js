@@ -20,8 +20,9 @@ const renderGarageDoc = async ({ doc, model, sections = null }) => {
 
   const dateFormat = settings.idurar_app_date_format || 'DD/MM/YYYY';
 
-  // Embed Shelby logo as base64 so it renders correctly in the print page
-  const logoPath = path.join(__dirname, '../../../frontend/src/style/images/shelbylogo.png');
+  // Embed Shelby logo as base64 so it renders correctly in the print page. The
+  // backend keeps its own copy so it works when deployed without the frontend.
+  const logoPath = path.join(__dirname, 'shelbylogo.png');
   let logoBase64 = null;
   if (fs.existsSync(logoPath)) {
     logoBase64 = `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`;
