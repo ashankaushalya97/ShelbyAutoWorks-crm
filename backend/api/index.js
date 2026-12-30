@@ -1,6 +1,9 @@
 // Vercel entry point: the same Express app as src/server.js, exported as a
 // serverless function instead of listening on a port. Local dev still uses
 // `npm run dev` (src/server.js).
+// The code finds models/controllers with paths like './src/...', relative to the
+// working directory, and on Vercel that is the repo root, so start from backend/
+process.chdir(require('path').join(__dirname, '..'));
 require('module-alias/register');
 const path = require('path');
 const mongoose = require('mongoose');
