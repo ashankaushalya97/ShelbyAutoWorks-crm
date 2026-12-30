@@ -27,3 +27,22 @@ async function pay(adminApi, invoice, amount) {
 const lkr = (n) => `LKR ${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 
 module.exports = { billedJob, pay, defaultPaymentMode, lkr };
+
+async function quote(adminApi, run, items = [{ itemName: 'E2E Engine overhaul', quantity: 1, price: 85000 }]) {
+  const now = new Date();
+  const settings = await adminApi.get('setting/listAll');
+  const last = settings.find((s) => s.settingKey === 'last_quote_number')?.settingValue || 0;
+  return adminApi.post('quote/create', {
+    client: run.customer._id,
+    number: last + 1,
+    year: now.getFullYear(),
+    status: 'draft',
+    date: now.toISOString(),
+    expiredDate: new Date(now.getTime() + 14 * 864e5).toISOString(),
+    items,
+    taxRate: 0,
+    currency: 'LKR',
+  });
+}
+
+module.exports.quote = quote;
