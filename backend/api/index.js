@@ -3,9 +3,10 @@
 // `npm run dev` (src/server.js).
 // The code finds models/controllers with paths like './src/...', relative to the
 // working directory, and on Vercel that is the repo root, so start from backend/
-process.chdir(require('path').join(__dirname, '..'));
-require('module-alias/register');
 const path = require('path');
+process.chdir(path.join(__dirname, '..'));
+// '@/' means src/. Set here rather than read from package.json, which Vercel may not ship
+require('module-alias').addAlias('@', path.join(__dirname, '../src'));
 const mongoose = require('mongoose');
 const { globSync } = require('glob');
 
