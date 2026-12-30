@@ -61,8 +61,17 @@ function watchServerErrors(page) {
 async function searchSelect(page, scope, label, text, option) {
   const item = scope.locator('.ant-form-item').filter({ has: page.getByText(label, { exact: true }) });
   await item.locator('.ant-select-selector').click();
+  // The app searches 500 ms after typing stops; pick only once that search is back,
+  // or its late results reopen the list over the next field
+  // (selects that filter locally never search: give up waiting after 1.5 s)
+  const searched = page
+    .waitForResponse((r) => /\/search\?/.test(r.url()) && r.url().includes(encodeURIComponent(text)), { timeout: 1500 })
+    .catch(() => {});
   await item.locator('input').first().pressSequentially(text, { delay: 50 });
-  await page.locator('.ant-select-dropdown:visible').getByText(option).first().click();
+  await searched;
+  const list = page.locator('.ant-select-dropdown:visible');
+  await list.getByText(option).first().click();
+  await expect(list).toHaveCount(0);
 }
 
 Object.assign(module.exports, { rowAction, watchServerErrors, searchSelect });
