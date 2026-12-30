@@ -22,6 +22,7 @@ import {
 import { PlusOutlined, EditOutlined, FileDoneOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { request } from '@/request';
+import calculate from '@/utils/calculate';
 import { selectIsAdmin } from '@/redux/auth/selectors';
 import { JOB_STATUS, nextStatuses, formatLKR } from '@/utils/jobRules';
 import ServiceModal from './ServiceModal';
@@ -33,6 +34,39 @@ const STATUS_ACTIONS = {
   open: { label: 'Re-open' },
   cancelled: { label: 'Cancel job', danger: true, confirm: 'Cancel this job?' },
 };
+
+// The job's parts grouped by shop (names matched ignoring case/spaces), in the order
+// each shop first appears. A shop with more than one part gets a total row after its parts.
+const partRowsByShop = (bills = []) => {
+  const shops = new Map();
+  for (const b of bills) {
+    const key = (b.vendor || '').trim().toLowerCase();
+    const shop = shops.get(key) || { key, vendor: b.vendor, bills: [], total: 0, owed: 0 };
+    shop.bills.push(b);
+    shop.total = calculate.add(shop.total, b.amount);
+    if (b.status === 'unsettled') shop.owed = calculate.add(shop.owed, b.amount);
+    shops.set(key, shop);
+  }
+  return [...shops.values()].flatMap((shop) =>
+    shop.bills.length > 1
+      ? [
+          ...shop.bills,
+          {
+            _id: `shop-total-${shop.key}`,
+            isShopTotal: true,
+            vendor: shop.vendor,
+            count: shop.bills.length,
+            amount: shop.total,
+            owed: shop.owed,
+            unsettledBills: shop.bills.filter((b) => b.status === 'unsettled'),
+          },
+        ]
+      : shop.bills
+  );
+};
+
+// Shop total rows: the label spans the first four columns
+const spanLabel = (r) => (r.isShopTotal ? { colSpan: 0 } : {});
 
 function DetailsModal({ open, job, onClose, onSave, saving }) {
   const [form] = Form.useForm();
@@ -111,6 +145,16 @@ export default function JobDetail() {
     if (res?.success) load();
   };
 
+  // Settles each of the shop's unpaid parts on this job, then reloads
+  const settleShop = async (row) => {
+    await Promise.all(
+      row.unsettledBills.map((b) =>
+        request.patch({ entity: `vendorbill/settle/${b._id}`, jsonData: {} })
+      )
+    );
+    load();
+  };
+
   const removePart = async (bill) => {
     const res = await request.delete({ entity: 'vendorbill', id: bill._id });
     if (res?.success) load();
@@ -166,62 +210,110 @@ export default function JobDetail() {
   ];
 
   const partColumns = [
-    { title: 'Part', dataIndex: 'description', key: 'description' },
-    { title: 'Shop', dataIndex: 'vendor', key: 'vendor' },
-    { title: 'Shop bill no.', dataIndex: 'reference', key: 'reference' },
+    {
+      title: 'Part',
+      dataIndex: 'description',
+      key: 'description',
+      onCell: (r) => (r.isShopTotal ? { colSpan: 4 } : {}),
+      render: (d, r) =>
+        r.isShopTotal ? (
+          <Typography.Text strong>
+            Total for {r.vendor} ({r.count} parts)
+          </Typography.Text>
+        ) : (
+          d
+        ),
+    },
+    { title: 'Shop', dataIndex: 'vendor', key: 'vendor', onCell: spanLabel },
+    { title: 'Shop bill no.', dataIndex: 'reference', key: 'reference', onCell: spanLabel },
     {
       title: 'Date',
       dataIndex: 'billDate',
       key: 'billDate',
+      onCell: spanLabel,
       render: (d) => dayjs(d).format('DD MMM YYYY'),
     },
-    { title: 'Amount', dataIndex: 'amount', key: 'amount', align: 'right', render: formatLKR },
+    {
+      title: 'Amount',
+      dataIndex: 'amount',
+      key: 'amount',
+      align: 'right',
+      render: (n, r) =>
+        r.isShopTotal ? <Typography.Text strong>{formatLKR(n)}</Typography.Text> : formatLKR(n),
+    },
     {
       title: 'Shop paid?',
       dataIndex: 'status',
       key: 'status',
-      render: (s) =>
-        s === 'settled' ? <Tag color="green">Settled</Tag> : <Tag color="orange">Unsettled</Tag>,
+      render: (s, r) => {
+        if (r.isShopTotal)
+          return r.owed ? (
+            <Typography.Text type="warning">Owed {formatLKR(r.owed)}</Typography.Text>
+          ) : (
+            <Tag color="green">All settled</Tag>
+          );
+        return s === 'settled' ? (
+          <Tag color="green">Settled</Tag>
+        ) : (
+          <Tag color="orange">Unsettled</Tag>
+        );
+      },
     },
     {
       title: '',
       key: 'actions',
       align: 'right',
-      render: (_, b) => (
-        <Space wrap>
-          {b.status === 'unsettled' ? (
+      render: (_, b) =>
+        b.isShopTotal ? (
+          b.unsettledBills.length > 0 && (
             <Popconfirm
-              title="Mark this shop bill as paid in full?"
-              onConfirm={() => vendorAction('settle', b)}
+              title={`Mark ${
+                b.unsettledBills.length === 1
+                  ? 'the unpaid part'
+                  : `all ${b.unsettledBills.length} unpaid parts`
+              } from ${b.vendor} as paid in full?`}
+              onConfirm={() => settleShop(b)}
             >
               <Button size="small" type="primary">
-                Settle
+                Settle all
               </Button>
             </Popconfirm>
-          ) : (
-            isAdmin && (
+          )
+        ) : (
+          <Space wrap>
+            {b.status === 'unsettled' ? (
               <Popconfirm
-                title="Mark as unsettled again?"
-                onConfirm={() => vendorAction('unsettle', b)}
+                title="Mark this shop bill as paid in full?"
+                onConfirm={() => vendorAction('settle', b)}
               >
-                <Button size="small">Un-settle</Button>
+                <Button size="small" type="primary">
+                  Settle
+                </Button>
               </Popconfirm>
-            )
-          )}
-          {editable && (
-            <Button size="small" onClick={() => setPartModal({ open: true, bill: b })}>
-              Edit
-            </Button>
-          )}
-          {editable && isAdmin && (
-            <Popconfirm title="Remove this part from the job?" onConfirm={() => removePart(b)}>
-              <Button size="small" danger>
-                Remove
+            ) : (
+              isAdmin && (
+                <Popconfirm
+                  title="Mark as unsettled again?"
+                  onConfirm={() => vendorAction('unsettle', b)}
+                >
+                  <Button size="small">Un-settle</Button>
+                </Popconfirm>
+              )
+            )}
+            {editable && (
+              <Button size="small" onClick={() => setPartModal({ open: true, bill: b })}>
+                Edit
               </Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
+            )}
+            {editable && isAdmin && (
+              <Popconfirm title="Remove this part from the job?" onConfirm={() => removePart(b)}>
+                <Button size="small" danger>
+                  Remove
+                </Button>
+              </Popconfirm>
+            )}
+          </Space>
+        ),
     },
   ];
 
@@ -355,7 +447,8 @@ export default function JobDetail() {
         <Table
           rowKey="_id"
           columns={partColumns}
-          dataSource={job.vendorBills}
+          dataSource={partRowsByShop(job.vendorBills)}
+          onRow={(r) => (r.isShopTotal ? { style: { background: '#fafafa' } } : {})}
           pagination={false}
           scroll={{ x: true }}
           locale={{ emptyText: 'No outside parts' }}
