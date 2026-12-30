@@ -136,6 +136,14 @@ describe('e2e baseline and wipe', { skip: !TEST_DATABASE && 'TEST_DATABASE not s
     assert.equal(q.settingValue, 0);
   });
 
+  test('verifyBaseline reports a setting whose value was not restored', async () => {
+    const baseline = await snapshot(db);
+    await db.collection('settings').updateOne({ settingKey: 'last_invoice_number' }, { $set: { settingValue: 7 } });
+    const r = await verifyBaseline(db, baseline);
+    assert.equal(r.ok, false);
+    assert.match(r.problems.join('; '), /last_invoice_number/);
+  });
+
   test('verifyBaseline reports a leftover doc', async () => {
     const baseline = await snapshot(db);
     assert.deepEqual(await verifyBaseline(db, baseline), { ok: true, problems: [] });

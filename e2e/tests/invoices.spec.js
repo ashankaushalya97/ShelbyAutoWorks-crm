@@ -43,7 +43,8 @@ test('create a bill from the form: customer search, vehicle and an item', async 
 });
 
 test('record a payment in full: the bill becomes Paid and the payment is listed', async ({ adminPage: page, adminApi, run }) => {
-  const invoice = await billedJob(adminApi, run);
+  // An amount no other test uses, to find this payment among the shared customer's
+  const invoice = await billedJob(adminApi, run, [{ name: 'E2E Paid in full', quantity: 1, price: 11730 }]);
   await page.goto('/invoice');
   await rowAction(page, invoice.invoiceNumber, 'Record Payment');
   const modal = page.locator('.ant-modal:visible');
@@ -53,7 +54,7 @@ test('record a payment in full: the bill becomes Paid and the payment is listed'
   await expect(invoiceRow(page, invoice).locator('.ant-tag')).toHaveText(/paid/i);
 
   await page.goto('/payment');
-  await expect(page.getByRole('row', { name: new RegExp(run.customer.name) }).first()).toContainText(lkr(invoice.total));
+  await expect(page.getByRole('row', { name: new RegExp(lkr(11730)) })).toContainText(run.customer.name);
 });
 
 test('a custom part payment leaves the bill partly paid', async ({ adminPage: page, adminApi, run }) => {

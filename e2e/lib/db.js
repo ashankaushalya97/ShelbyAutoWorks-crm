@@ -74,9 +74,15 @@ async function verifyBaseline(db, baseline) {
     if (n) problems.push(`${n} left in ${name}`);
   }
   for (const name of BASELINE_COLLECTIONS) {
-    const want = (docs[name] || []).length;
+    const want = docs[name] || [];
     const have = await db.collection(name).countDocuments();
-    if (want !== have) problems.push(`${name}: ${have} documents, baseline has ${want}`);
+    if (want.length !== have) problems.push(`${name}: ${have} documents, baseline has ${want.length}`);
+    // Contents too — e.g. the bill/quotation number counters in settings
+    for (const doc of want) {
+      const now = await db.collection(name).findOne({ _id: doc._id });
+      const same = now && EJSON.stringify(now, { relaxed: false }) === EJSON.stringify(doc, { relaxed: false });
+      if (!same) problems.push(`${name}: ${doc.settingKey || doc.email || doc.name || doc._id} differs from the baseline`);
+    }
   }
   return { ok: problems.length === 0, problems };
 }
