@@ -27,7 +27,7 @@ git-ignored, so never commit it.
 npm test          # the whole suite, headless; wipes back to the baseline afterwards
 npm run test:ui   # Playwright's UI mode, to step through tests
 npm run report    # the last HTML report (screenshots, video and trace on failures)
-npm run clean     # wipe back to the baseline by hand, after a run that was killed
+npm run clean     # after a killed run: shows what it would delete; add -- --yes to wipe
 npm run test:db   # tests for the wipe code itself (needs a LOCAL mongod in TEST_DATABASE)
 ```
 
@@ -41,6 +41,24 @@ npm run test:db   # tests for the wipe code itself (needs a LOCAL mongod in TEST
 3. **After** (pass or fail): deletes everything else, restores the saved baseline
    (including the bill and quotation number counters), checks every document matches,
    and checks that `admin` can still log in.
+
+## Safety
+
+- **The suite only wipes for its own run.** The run writes a marker with a run ID into
+  the database and the same ID into `.state/baseline.json`. Clean-up runs only when both
+  match and the database name matches. A leftover file with no run in progress is set
+  aside as `baseline.stale-*.json` and never applied.
+- **It checks it has the right database.** The admin account the backend logs in must
+  be the same record as the admin in `E2E_DATABASE`, or the run stops.
+- **It won't recover a crash silently.** A crashed run on this machine within the last
+  2 hours is repaired automatically, and the log says what was deleted. Older crashes,
+  crashes from other machines, and runs still going are refused: check the site, then
+  use `npm run clean` (which shows what it would delete) and `npm run clean -- --yes`.
+- **Secrets:** `.state/` files are owner-only (they hold the admin's password hash).
+  Saved logins in `.auth/` are deleted after each run. The login tests record no trace
+  or video, so the admin password never ends up in a report.
+- **While a run is going** (about 2–3 minutes), test records named `E2E…` are visible on
+  the live site, and settings changes show (e.g. a test company address on printed bills).
 
 ## Known app bugs
 

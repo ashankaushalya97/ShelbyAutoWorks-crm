@@ -87,10 +87,24 @@ async function verifyBaseline(db, baseline) {
   return { ok: problems.length === 0, problems };
 }
 
-const setMarker = (db) =>
-  db.collection(MARKER_COLLECTION).replaceOne(MARKER, { ...MARKER, at: new Date() }, { upsert: true });
+// info: { runId, host, pid } — who is running, so others can tell
+const setMarker = (db, info = {}) =>
+  db.collection(MARKER_COLLECTION).replaceOne(MARKER, { ...MARKER, ...info, at: new Date() }, { upsert: true });
 const clearMarker = (db) => db.collection(MARKER_COLLECTION).deleteOne(MARKER);
-const hasMarker = async (db) => !!(await db.collection(MARKER_COLLECTION).findOne(MARKER));
+const getMarker = (db) => db.collection(MARKER_COLLECTION).findOne(MARKER);
+const hasMarker = async (db) => !!(await getMarker(db));
+
+// What a wipe would delete, for messages: "3 clients, 1 jobs"
+async function dataCounts(db) {
+  const parts = [];
+  for (const name of WIPED_COLLECTIONS) {
+    const n = await db.collection(name).countDocuments();
+    if (n) parts.push(`${n} ${name.trim()}`);
+  }
+  const users = await db.collection('admins').countDocuments({ email: { $ne: ADMIN_EMAIL } });
+  if (users) parts.push(`${users} users`);
+  return parts.join(', ') || 'nothing';
+}
 
 module.exports = {
   BASELINE_COLLECTIONS,
@@ -101,5 +115,7 @@ module.exports = {
   verifyBaseline,
   setMarker,
   clearMarker,
+  getMarker,
   hasMarker,
+  dataCounts,
 };

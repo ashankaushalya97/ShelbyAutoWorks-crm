@@ -4,6 +4,9 @@ const { loginAs, expectLoggedIn, openHeaderMenu, freshPage, uniq } = require('..
 const ADMIN = process.env.E2E_ADMIN_USER || 'admin';
 const PASSWORD = process.env.E2E_ADMIN_PASSWORD;
 
+// These tests type the admin password: never record it in a trace or video
+test.use({ trace: 'off', video: 'off' });
+
 // Every test logs in a fresh context: logging out the shared sessions would end them
 test.describe('login', () => {
   test('admin logs in with the plain username', async ({ browser }) => {

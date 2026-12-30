@@ -4,9 +4,11 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { chromium } = require('@playwright/test');
+const os = require('os');
 const db = require('./lib/db');
 const { api, login, warmUp } = require('./lib/api');
-const { STATE, BASELINE_FILE, RUN_FILE, AUTH, withDb, restore } = require('./lib/lifecycle');
+const { decideRecovery, isAlive } = require('./lib/safety');
+const { STATE, BASELINE_FILE, RUN_FILE, AUTH, withDb, restore, writePrivate } = require('./lib/lifecycle');
 
 async function uiLogin(browser, baseURL, email, password, file) {
   const context = await browser.newContext({ baseURL });
@@ -25,10 +27,15 @@ module.exports = async (config) => {
   fs.mkdirSync(STATE, { recursive: true });
   fs.mkdirSync(AUTH, { recursive: true });
   await warmUp();
+  const adminUser = process.env.E2E_ADMIN_USER || 'admin';
+  const runId = crypto.randomUUID();
 
   await withDb(async (database) => {
-    if (await db.hasMarker(database)) {
-      console.log('[e2e] previous run was interrupted — restoring its baseline first');
+    const marker = await db.getMarker(database);
+    if (marker) {
+      const decision = decideRecovery({ marker, now: new Date(), host: os.hostname(), isAlive });
+      if (decision.action === 'refuse') throw new Error(`[e2e] Refusing to run: ${decision.reason}`);
+      console.log(`[e2e] a run crashed here earlier — restoring its baseline (deleting ${await db.dataCounts(database)})`);
       await restore(database);
     }
     const check = await db.preflight(database);
@@ -38,12 +45,23 @@ module.exports = async (config) => {
           'This suite wipes the database after every run. Refusing to run.'
       );
     }
-    fs.writeFileSync(BASELINE_FILE, JSON.stringify(await db.snapshot(database)));
-    await db.setMarker(database);
+    // Prove this is the database the deployed backend uses: same admin record
+    const me = await login(adminUser, process.env.E2E_ADMIN_PASSWORD).then((t) => api(t).post('logout').then(() => t, () => t));
+    const loggedIn = JSON.parse(Buffer.from(me.split('.')[1], 'base64url').toString()).id;
+    const inDb = await database.collection('admins').findOne({ email: adminUser.trim().toLowerCase() });
+    if (String(inDb?._id) !== String(loggedIn)) {
+      throw new Error(
+        `[e2e] E2E_DATABASE is not the database the backend at ${process.env.E2E_API_URL} uses ` +
+          `(its admin is ${loggedIn}, this database's is ${inDb?._id}). Refusing to run.`
+      );
+    }
+    writePrivate(BASELINE_FILE, JSON.stringify({ runId, db: database.databaseName, docs: await db.snapshot(database) }));
+    await db.setMarker(database, { runId, host: os.hostname(), pid: process.pid });
   });
+  // Teardown runs even when setup fails; it only wipes for the run that got this far
+  process.env.E2E_RUN_ID = runId;
 
   try {
-    const adminUser = process.env.E2E_ADMIN_USER || 'admin';
     const adminToken = await login(adminUser, process.env.E2E_ADMIN_PASSWORD);
     const admin = api(adminToken);
     const mechanic = {
@@ -69,7 +87,7 @@ module.exports = async (config) => {
       year: 2015,
       licensePlate: 'E2E-0001',
     });
-    fs.writeFileSync(
+    writePrivate(
       RUN_FILE,
       JSON.stringify({
         adminToken,
@@ -87,9 +105,9 @@ module.exports = async (config) => {
       await browser.close();
     }
   } catch (error) {
-    // globalTeardown may not run when globalSetup fails, so undo here (restore is idempotent)
-    console.error('[e2e] setup failed — wiping back to the baseline');
-    await withDb(restore);
+    // Undo now (teardown will find nothing left to do); keep the original error
+    console.error(`[e2e] setup failed (${error.message}) — wiping back to the baseline`);
+    await withDb(restore).catch((e) => console.error(`[e2e] restore after failed setup also failed: ${e.message}`));
     throw error;
   }
 };
