@@ -31,3 +31,12 @@ async function freshPage(browser) {
 const uniq = () => Math.random().toString(36).slice(2, 7);
 
 module.exports = { loginAs, expectLoggedIn, openHeaderMenu, sidebar, freshPage, uniq };
+
+// Pick an option in the Ant Design Select of the form item labelled `label` inside `scope`
+async function choose(page, scope, label, option) {
+  await scope.locator('.ant-form-item').filter({ has: page.getByText(label, { exact: true }) })
+    .locator('.ant-select-selector').click();
+  await page.locator('.ant-select-dropdown:visible').getByTitle(option).click();
+}
+
+module.exports.choose = choose;
