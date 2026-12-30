@@ -6,8 +6,11 @@ const path = require('path');
 const mongoose = require('mongoose');
 const { globSync } = require('glob');
 
-// Runs once per cold start; warm invocations reuse this connection
-mongoose.connect(process.env.DATABASE);
+// Runs once per cold start; warm invocations reuse this connection.
+// A failed connection must not crash the function: log it, and requests then fail with an error
+mongoose
+  .connect(process.env.DATABASE)
+  .catch((error) => console.error(`MongoDB connection failed → ${error.message}`));
 mongoose.connection.on('error', (error) => console.error(`MongoDB error → ${error.message}`));
 
 for (const filePath of globSync('./src/models/**/*.js')) {
