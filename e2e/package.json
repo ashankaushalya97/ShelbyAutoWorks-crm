@@ -1,0 +1,18 @@
+{
+  "name": "shelby-e2e",
+  "private": true,
+  "description": "Playwright end-to-end tests against the deployed app. WIPES the database after every run.",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "clean": "node scripts/clean.js",
+    "test:db": "node --test lib/"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "bcryptjs": "2.4.3",
+    "dotenv": "16.4.7",
+    "mongodb": "6.20.0"
+  }
+}
