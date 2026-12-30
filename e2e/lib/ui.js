@@ -40,3 +40,40 @@ async function choose(page, scope, label, option) {
 }
 
 module.exports.choose = choose;
+
+// Open the "…" action menu on the list row containing `text`, and click `item`
+async function rowAction(page, text, item) {
+  const row = page.getByRole('row', { name: new RegExp(text) });
+  await row.locator('.ant-dropdown-trigger').click();
+  await page.locator('.ant-dropdown:visible').getByText(item, { exact: true }).click();
+}
+
+// Collect any API response with status >= 500 seen by `page`
+function watchServerErrors(page) {
+  const errors = [];
+  page.on('response', (r) => {
+    if (r.status() >= 500) errors.push(`${r.status()} ${r.request().method()} ${r.url()}`);
+  });
+  return errors;
+}
+
+// Type into an Ant Design async Select (search) inside the form item `label`, pick `option`
+async function searchSelect(page, scope, label, text, option) {
+  const item = scope.locator('.ant-form-item').filter({ has: page.getByText(label, { exact: true }) });
+  await item.locator('.ant-select-selector').click();
+  await item.locator('input').first().pressSequentially(text, { delay: 50 });
+  await page.locator('.ant-select-dropdown:visible').getByText(option).first().click();
+}
+
+Object.assign(module.exports, { rowAction, watchServerErrors, searchSelect });
+
+// The input of the form row whose label reads exactly `label` (for forms whose
+// labels aren't linked to their inputs, like the generic create/edit panels)
+const field = (scope, label) =>
+  scope
+    .locator('.ant-form-item')
+    .filter({ has: scope.page().locator('.ant-form-item-label label').getByText(label, { exact: true }) })
+    .locator('input, textarea')
+    .first();
+
+module.exports.field = field;
