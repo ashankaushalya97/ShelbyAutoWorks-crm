@@ -45,6 +45,16 @@ const errorHandler = (error) => {
     return;
   }
 
+  // Server faults (database down, crashes): the technical message means nothing to the user
+  if (response && response.status >= 500) {
+    notification.config({ duration: 10, maxCount: 1 });
+    notification.error({
+      message: 'Something went wrong',
+      description: 'Please try again in a moment.',
+    });
+    return { success: false, result: null, message: 'Something went wrong. Please try again.' };
+  }
+
   if (response && response.status) {
     const message = response.data && response.data.message;
     const errorText = message || codeMessage[response.status];

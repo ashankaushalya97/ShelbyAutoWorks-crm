@@ -44,3 +44,17 @@ test('no Download buttons on any list page', async ({ adminPage: page }) => {
     await expect(page.getByText(/download/i), path).toHaveCount(0);
   }
 });
+
+test('a server error shows "Something went wrong", not the technical message', async ({ adminPage: page }) => {
+  await page.route('**/api/client/list**', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: false, result: null, message: 'Operation `clients.find()` buffering timed out after 10000ms' }),
+    })
+  );
+  await page.goto('/customer');
+  const popup = page.locator('.ant-notification-notice');
+  await expect(popup.getByText('Something went wrong')).toBeVisible();
+  await expect(popup.getByText(/buffering|Request error/)).toHaveCount(0);
+});
