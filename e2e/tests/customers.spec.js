@@ -20,6 +20,23 @@ test('the mechanic adds a customer', async ({ mechanicPage: page }) => {
   await addCustomer(page, `E2E Mech ${uniq()}`, 'Silva', '0772222222');
 });
 
+test('the phone must be a Sri Lankan number', async ({ adminPage: page }) => {
+  await page.goto('/customer');
+  await page.getByRole('button', { name: 'Add New Client' }).click();
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Submit' }) });
+  const phone = field(form, 'Phone');
+  await expect(phone).toHaveAttribute('placeholder', 'e.g. 077 123 4567');
+  const error = form.getByText('Enter a Sri Lankan number, e.g. 077 123 4567');
+  for (const bad of ['12345', '+1 202 555 0143', '077 123 456']) {
+    await phone.fill(bad);
+    await expect(error, bad).toBeVisible();
+  }
+  for (const good of ['077 123 4567', '+94 77 123 4567', '011-234-5678']) {
+    await phone.fill(good);
+    await expect(error, good).toHaveCount(0);
+  }
+});
+
 test('edit a customer phone number', async ({ adminPage: page, adminApi }) => {
   const first = `E2E Edit ${uniq()}`;
   await adminApi.post('client/create', { firstName: first, lastName: 'Fernando', phone: '0773333333' });

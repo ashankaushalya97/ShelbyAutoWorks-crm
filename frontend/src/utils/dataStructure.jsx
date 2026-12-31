@@ -50,6 +50,7 @@ export function dataForTable({ fields, translate, moneyFormatter, dateFormat }) 
         title: field.label ? translate(field.label) : translate(key),
         dataIndex: keyIndex,
         render: (_, record) => {
+          if (!record[key]) return null;
           const date = dayjs(record[key]).format(dateFormat);
           return (
             <Tag bordered={false} color={field.color}>

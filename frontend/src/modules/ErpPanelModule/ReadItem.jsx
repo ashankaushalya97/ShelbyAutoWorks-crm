@@ -6,7 +6,6 @@ import { PageHeader } from '@ant-design/pro-layout';
 import {
   EditOutlined,
   CloseCircleOutlined,
-  RetweetOutlined,
   MailOutlined,
 } from '@ant-design/icons';
 
@@ -163,16 +162,6 @@ export default function ReadItem({ config, selectedItem }) {
               {translate('Send by Email')}
             </Button>
           ),
-          <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              dispatch(erp.convert({ entity, id: currentErp._id }));
-            }}
-            icon={<RetweetOutlined />}
-            style={{ display: entity === 'quote' ? 'inline-block' : 'none' }}
-          >
-            {translate('Convert to Invoice')}
-          </Button>,
 
           canEdit(isAdmin, entity, currentErp) && (
             <Button

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useProfileContext } from '@/context/profileContext';
 import { generate as uniqueId } from 'shortid';
-import { EditOutlined, LockOutlined, LogoutOutlined } from '@ant-design/icons';
+import { LockOutlined, LogoutOutlined } from '@ant-design/icons';
 import { Avatar, Button, Col, Descriptions, Divider, Row } from 'antd';
 import { PageHeader } from '@ant-design/pro-layout';
 import { useSelector } from 'react-redux';
@@ -16,7 +16,7 @@ const AdminInfo = ({ config }) => {
   const translate = useLanguage();
   const navigate = useNavigate();
   const { profileContextAction } = useProfileContext();
-  const { modal, updatePanel } = profileContextAction;
+  const { modal } = profileContextAction;
   const { ENTITY_NAME } = config;
   const currentAdmin = useSelector(selectCurrentAdmin);
 
@@ -27,16 +27,6 @@ const AdminInfo = ({ config }) => {
         title={ENTITY_NAME}
         ghost={false}
         extra={[
-          <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              updatePanel.open();
-            }}
-            type="primary"
-            icon={<EditOutlined />}
-          >
-            {translate('Edit')}
-          </Button>,
           <Button
             key={`${uniqueId()}`}
             icon={<LockOutlined />}
@@ -75,7 +65,7 @@ const AdminInfo = ({ config }) => {
             <Descriptions.Item label={translate('last name')}>
               {currentAdmin?.surname}
             </Descriptions.Item>
-            <Descriptions.Item label={translate('email')}>{currentAdmin?.email}</Descriptions.Item>
+            <Descriptions.Item label={translate('username')}>{currentAdmin?.email}</Descriptions.Item>
             <Descriptions.Item label={translate('role')}>{currentAdmin?.role}</Descriptions.Item>
           </Descriptions>
         </Col>

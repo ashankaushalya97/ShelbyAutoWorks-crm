@@ -4,6 +4,7 @@ export const fields = {
     label: 'Date',
     type: 'date',
     required: true,
+    defaultToday: true,
   },
   amount: {
     show: true,

@@ -32,8 +32,7 @@ test("mechanic's header menu has only Logout", async ({ mechanicPage: page }) =>
 
 test('the profile has no photo upload', async ({ adminPage: page }) => {
   await page.goto('/profile');
-  await page.getByRole('button', { name: 'Edit' }).click();
-  await expect(page.getByLabel('Username or email')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Update Password' })).toBeVisible();
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await expect(page.getByText(/upload|photo|avatar/i)).toHaveCount(0);
 });

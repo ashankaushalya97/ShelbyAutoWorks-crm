@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Form, Input, Button, Row, Col, Modal, Space } from 'antd';
 import { UserAddOutlined } from '@ant-design/icons';
 import { request } from '@/request';
+import { sriLankanPhoneRule } from '@/utils/phone';
 
 // Adds a customer without leaving the current form. Calls onCreated(customer) after it is saved.
 export default function QuickAddCustomerModal({ open, onClose, onCreated }) {
@@ -48,7 +49,7 @@ export default function QuickAddCustomerModal({ open, onClose, onCreated }) {
             </Form.Item>
           </Col>
         </Row>
-        <Form.Item name="phone" label="Phone" rules={[{ required: true }]}>
+        <Form.Item name="phone" label="Phone" rules={[{ required: true }, sriLankanPhoneRule]}>
           <Input placeholder="077 123 4567" />
         </Form.Item>
         <Form.Item name="email" label="Email (optional)">

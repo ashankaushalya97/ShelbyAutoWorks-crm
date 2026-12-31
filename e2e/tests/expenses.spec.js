@@ -4,13 +4,15 @@ const { lkr } = require('../lib/run-data');
 
 const PAST = '2024-02'; // a fixed month only this file uses, so its totals are exact
 
+// DD/MM/YYYY, the app's date format
+const today = () => new Date().toLocaleDateString('en-GB');
+
 async function logExpense(page, description, amount) {
   await page.goto('/expense');
   await page.getByRole('button', { name: 'Log Expense' }).click();
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Submit' }) });
-  // The date starts empty and is required: pick today
-  await field(form, 'Date').click();
-  await page.locator('.ant-picker-dropdown:visible').getByText('Today').click();
+  // The date starts as today
+  await expect(field(form, 'Date')).toHaveValue(today());
   await field(form, 'Amount (LKR)').fill(String(amount));
   await form.locator('.ant-form-item').filter({ has: page.getByText('Category', { exact: true }) })
     .locator('.ant-select-selector').click();

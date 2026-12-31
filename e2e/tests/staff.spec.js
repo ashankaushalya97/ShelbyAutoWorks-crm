@@ -16,6 +16,9 @@ test('admin adds a staff member with a salary, then edits the salary', async ({ 
   // After adding, the side panel shows the new record with its own Edit
   const panel = page.locator('.ant-drawer:visible');
   await expect(panel).toContainText(name);
+  // No start date was entered: it stays blank, not "Invalid Date" or today
+  await expect(panel).not.toContainText('Invalid Date');
+  await expect(row).not.toContainText(new Date().toLocaleDateString('en-GB'));
   await panel.getByText('Edit', { exact: true }).click();
   const edit = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save' }) });
   await field(edit, 'Monthly Salary (LKR)').fill('50000');

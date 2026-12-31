@@ -71,12 +71,23 @@ test.describe('signed out', () => {
     await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
   });
 
-  // KNOWN BUG: signed out (or after the 24h login expires), a bookmarked page shows
-  // "Error 404" instead of the login form. AuthRouter's catch-all renders NotFound.
+  // Signed out (or after the 24h login expires), a bookmarked page goes to the login form
   test('a page that needs a login shows the login form', async ({ browser }) => {
-    test.fail(true, 'App bug: signed-out deep links show Error 404 (frontend/src/router/AuthRouter.jsx)');
     const page = await freshPage(browser);
     await page.goto('/invoice');
-    await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible({ timeout: 5000 });
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
+  });
+
+  test('on a phone, the login page shows the Shelby logo', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.goto('/login');
+    // The wide-screen side logo is hidden on a phone; the form has its own
+    const logo = page.getByAltText('Shelby Auto Works').filter({ visible: true });
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute('src', /shelbylogo/);
+    expect(await page.content()).not.toMatch(/idurar/i);
+    await context.close();
   });
 });

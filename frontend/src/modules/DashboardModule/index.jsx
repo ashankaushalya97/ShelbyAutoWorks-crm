@@ -146,7 +146,7 @@ export default function DashboardModule() {
           data={invoiceResult?.total}
         />
         <SummaryCard
-          title={translate('Quote')}
+          title={translate('Quotation')}
           prefix={translate('This month')}
           isLoading={quoteLoading}
           data={quoteResult?.total}
@@ -196,7 +196,7 @@ export default function DashboardModule() {
         <Col className="gutter-row w-full" sm={{ span: 24 }} lg={{ span: 12 }}>
           <div className="whiteBox shadow pad20" style={{ height: '100%' }}>
             <h3 style={{ color: '#22075e', marginBottom: 5, padding: '0 20px 20px' }}>
-              {translate('Recent Quotes')}
+              {translate('Recent Quotations')}
             </h3>
             <RecentTable entity={'quote'} dataTableColumns={dataTableColumns} />
           </div>

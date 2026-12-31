@@ -62,14 +62,6 @@ npm run test:db   # tests for the wipe code itself (needs a LOCAL mongod in TEST
 
 ## Known app bugs
 
-These tests are marked `test.fail()`: they describe what the app *should* do and
-currently fail. When one of these bugs is fixed, its test passes, which Playwright
-reports as an error. Remove the `test.fail()` line then.
-
-| Test | Bug |
-|---|---|
-| `auth` › a page that needs a login shows the login form | Signed out, a bookmarked page shows Error 404 instead of the login form |
-| `profile` › admin edits their name | Profile Save calls `admin/profile/update/<id>`; the backend route is `admin/profile/update`, so it fails with a 404 |
-| `profile` › save without a last name | The profile form requires Last Name |
-| `quotes` › the dashboard calls them Quotation too | The dashboard still says "Quote" / "Recent Quotes" |
-| `quotes` › Convert to Invoice | The button calls an IDURAR "upgrade to premium" stub that creates nothing |
+None are open. If a test documents a bug the app still has, mark it `test.fail()` and
+list it here: it then passes while the bug exists, and Playwright reports an error once
+the bug is fixed, as a reminder to remove the `test.fail()` line.

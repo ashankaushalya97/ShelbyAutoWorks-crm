@@ -29,7 +29,7 @@ export default function AdminForm({ isUpdateForm = false }) {
         <Input autoComplete="off" />
       </Form.Item>
       <Form.Item
-        label="Username or email"
+        label="Username"
         name="email"
         rules={[
           {

@@ -18,12 +18,9 @@ test('quotes are called Quotation, never Proforma Invoice', async ({ adminPage: 
   await expect(page.getByText(`Quotation # ${q.number}/${q.year}`)).toBeVisible();
 });
 
-// KNOWN BUG: the dashboard still says "Quote" and "Recent Quotes"
-// (frontend/src/modules/DashboardModule/index.jsx:149,199)
 test('the dashboard calls them Quotation too', async ({ adminPage: page }) => {
-  test.fail(true, 'App bug: dashboard says Quote / Recent Quotes');
   await page.goto('/');
-  await expect(page.getByText('Recent Quotations')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText('Recent Quotations')).toBeVisible();
   await expect(page.getByText(/^Quote$|Recent Quotes/)).toHaveCount(0);
 });
 
@@ -53,14 +50,10 @@ test('edit a quotation note', async ({ adminPage: page, adminApi, run }) => {
   expect((await adminApi.get(`quote/read/${q._id}`)).notes).toBe('E2E price held for 14 days');
 });
 
-// KNOWN BUG: "Convert to Invoice" is shown, but the backend is the IDURAR stub that
-// answers "Please Upgrade to Premium Version" and creates nothing
-// (backend/src/controllers/appControllers/quoteController/convertQuoteToInvoice.js)
-test('Convert to Invoice turns a quotation into a bill', async ({ adminPage: page, adminApi, run }) => {
-  test.fail(true, 'App bug: quote convert is an IDURAR premium stub');
+// Convert to Invoice is turned off (the backend was only a "premium version" stub)
+test('a quotation has no Convert to Invoice', async ({ adminPage: page, adminApi, run }) => {
   const q = await quote(adminApi, run);
-  const before = (await adminApi.get('invoice/list?items=100')).length;
   await page.goto(`/quote/read/${q._id}`);
-  await page.getByRole('button', { name: 'Convert to Invoice' }).click();
-  await expect.poll(async () => (await adminApi.get('invoice/list?items=100')).length, { timeout: 5000 }).toBe(before + 1);
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Convert to Invoice' })).toHaveCount(0);
 });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import dayjs from 'dayjs';
 import { DatePicker, Input, Form, Select, InputNumber, Switch, Tag } from 'antd';
 
 import { CloseOutlined, CheckOutlined } from '@ant-design/icons';
@@ -9,6 +10,7 @@ import SelectAsync from '@/components/SelectAsync';
 import { generate as uniqueId } from 'shortid';
 
 import { countryList } from '@/utils/countryList';
+import { sriLankanPhoneRule } from '@/utils/phone';
 
 export default function DynamicForm({ fields, isUpdateForm = false }) {
   const [feedback, setFeedback] = useState();
@@ -296,13 +298,18 @@ function FormElement({ field, feedback, setFeedback }) {
 
   const compunedComponent = {
     string: (
-      <Input autoComplete="off" maxLength={field.maxLength} defaultValue={field.defaultValue} />
+      <Input
+        autoComplete="off"
+        maxLength={field.maxLength}
+        defaultValue={field.defaultValue}
+        placeholder={field.placeholder}
+      />
     ),
     url: <Input addonBefore="http://" autoComplete="off" placeholder="www.example.com" />,
     textarea: <TextArea rows={4} />,
-    email: <Input autoComplete="off" placeholder="email@example.com" />,
+    email: <Input autoComplete="off" placeholder={field.placeholder ?? 'email@example.com'} />,
     number: <InputNumber style={{ width: '100%' }} />,
-    phone: <Input style={{ width: '100%' }} placeholder="+1 123 456 789" />,
+    phone: <Input style={{ width: '100%' }} placeholder={field.placeholder ?? '077 123 4567'} />,
     boolean: (
       <Switch
         checkedChildren={<CheckOutlined />}
@@ -377,7 +384,9 @@ function FormElement({ field, feedback, setFeedback }) {
             required: field.required || false,
             type: filedType[field.type] ?? 'any',
           },
+          ...(field.type === 'phone' ? [sriLankanPhoneRule] : []),
         ]}
+        initialValue={field.defaultToday ? dayjs() : undefined}
         valuePropName={field.type === 'boolean' ? 'checked' : 'value'}
       >
         {renderComponent}
